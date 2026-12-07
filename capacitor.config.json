@@ -1,0 +1,6 @@
+{
+  "appId": "com.atharvafinvisor.caselogin",
+  "appName": "Atharva Case Login",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

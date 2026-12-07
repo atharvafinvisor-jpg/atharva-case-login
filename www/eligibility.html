@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atharva Case Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm credit desk tool, figures first
+   IDEA: a bank credit appraisal note — inputs left, sanction figure stamped right
+   PICTURE: the live eligible-amount slab in warm yellow, large
+   COLOUR and TYPE: white, ink #101418, yellow #ffd84a only behind key figure, slate; Manrope
+   LAYOUT: tabs (Eligibility / Statement check / Cases), each opens mid-use */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6673,#9aa6b2);--line:light-dark(#dfe3e8,#2a323b);--soft:light-dark(#f4f6f8,#171d24);--y:#ffd84a;--yi:#101418;--bad:light-dark(#c0322b,#ff7b72);--ok:light-dark(#1f7a4d,#5fd39a);--warn:light-dark(#9a6500,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.note{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<script>window.APP=/[?&]app=1/.test(location.search);if(APP)document.documentElement.classList.add("app")</script>
+<style>.app header{display:none}.app #mbar{bottom:8px}</style>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-bottom:0}
+header h1{font-size:clamp(26px,4vw,36px);font-weight:800}
+header p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
+.tabs button{background:transparent;color:var(--mut);border:0;border-bottom:3px solid transparent;border-radius:0;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--y)}
+</style>
+<header><div class="band">
+  <div><h1>Case Login Desk</h1><p>Atharva Finvisor · eligibility, bank statement bounces, CIBIL and login tracking</p></div>
+  <button type="button" id="instBtn" hidden style="align-self:center">Laptop app install karein</button>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-elig" aria-selected="true" data-v="elig">Eligibility</button>
+    <button role="tab" id="t-cases" aria-selected="false" data-v="cases">Cases</button>
+  </nav>
+</div></header>
+
+<style>
+.view[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.pills button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.pills button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.f .w{grid-column:1/-1}
+@media(max-width:480px){.f{grid-template-columns:minmax(0,1fr)}}
+.slab{background:var(--y);color:var(--yi);border-radius:14px;padding:clamp(20px,3vw,32px)}
+.slab .k{font-size:14px;font-weight:700}
+.slab .big{font-size:clamp(36px,6vw,52px);font-weight:800;line-height:1.05;white-space:nowrap}
+.rows{margin-top:16px;border-top:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rows b{white-space:nowrap;text-align:right}
+.chk{margin-top:16px;display:grid;gap:8px}
+.chk div{padding:10px 12px;border-radius:8px;background:var(--soft);font-size:15px;border-inline-start:4px solid var(--line)}
+.itr{padding:14px;border:2px dashed var(--line);border-radius:12px;background:var(--soft)}
+.itr input[type=file]{background:var(--bg)}
+.slot{padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.slot.done{border-color:var(--ok)}
+.slot .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px}
+.slot .hd b{font-size:16px}
+.slot .st{font-size:13px;color:var(--mut);margin-top:6px}
+.slot .x{min-height:36px;padding:4px 10px}
+.up{color:var(--ok)}.down{color:var(--bad)}
+#itrFound div{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+#itrFound span{color:var(--mut);display:block;font-size:13px;overflow-wrap:anywhere}
+.sec{border-top:2px solid var(--ink);padding-top:12px;margin-top:8px}
+.sec h3{font-size:20px}.sec .note{margin:2px 0 0}
+.prog{margin-top:16px;display:grid;gap:8px}
+.prog div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.prog div.best{border:2px solid var(--ink)}
+.prog b{white-space:nowrap;text-align:right}
+.prog span{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.prog i{font-style:normal;font-size:12px;font-weight:800;background:var(--y);color:var(--yi);padding:1px 8px;border-radius:99px;margin-left:6px;white-space:nowrap}
+#mbar{display:none}
+@media(max-width:820px){#mbar{display:flex;justify-content:space-between;gap:10px;position:fixed;left:8px;right:8px;bottom:8px;z-index:5;background:var(--y);color:var(--yi);border:0;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25);text-align:left}body{padding-bottom:72px}#mbar[hidden]{display:none}}
+.ln{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--soft)}
+.ln .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.ln .g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ln .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.ln .hd b{font-size:16px}
+.ln label{font-size:13px}
+.ln input,.ln select{min-height:40px;padding:6px 8px;background:var(--bg)}
+.mchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mchips button{min-height:34px;padding:2px 8px;font-size:13px;font-weight:600;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.mchips button[aria-pressed=true]{background:var(--bad);color:#fff;border-color:var(--bad)}
+.cfile{padding:14px;border-radius:12px;background:var(--soft);margin-bottom:14px}
+@media(min-width:900px){#v-elig .grid>div:last-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding-right:4px}}
+.chk .ok{border-color:var(--ok)}.chk .bad{border-color:var(--bad)}.chk .warn{border-color:var(--warn)}
+</style>
+<main>
+<section class="view band" id="v-elig">
+  <div class="grid">
+    <div>
+      <div class="cfile"><label for="cfList">Customer file</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="cfList" style="flex:1 1 200px"></select><button type="button" id="cfSave">Save</button><button type="button" class="ghost" id="cfNew">Naya customer</button><button type="button" class="ghost" id="cfDel">Delete</button></div><p class="note" id="cfMsg" aria-live="polite" style="margin:6px 0 0"></p>
+        <details style="margin-top:6px"><summary style="cursor:pointer;min-height:40px;font-weight:600">Backup · restore · sabki summary Excel</summary>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="ghost" id="bkOut">Sab customers ka backup</button><button type="button" class="ghost" id="sumXl">Summary Excel</button></div>
+          <label for="bkIn" style="margin-top:10px">Backup file se wapas laayein (.json)</label><input type="file" id="bkIn" accept=".json,application/json">
+          <p class="note" style="margin:6px 0 0">Backup doosre phone/laptop par upload karein — wahan ke customers ke saath jud jayenge, kuch delete nahi hoga.</p>
+        </details></div>
+      <div hidden style="margin-bottom:18px"><label for="ctype" style="font-size:16px;color:var(--ink)">Customer kis type ka hai?</label><select id="ctype" style="font-weight:700"><option value="sal">Salaried (PL / HL / LAP)</option><option value="bus">Self-employed / Business (BL)</option></select><p class="note" id="ctypeHint" style="margin:6px 0 0"></p></div>
+      <div class="f" style="margin-bottom:18px"><div><label for="prod" style="font-size:16px;color:var(--ink)">Loan product</label><select id="prod" style="font-weight:700"><option value="pl-sal">PL – Salaried</option><option value="bl-bus">BL – Business</option><option value="hl-sal">HL – Salaried</option><option value="hl-bus">HL – Self-employed</option><option value="lap-sal">LAP – Salaried</option><option value="lap-bus">LAP – Self-employed</option></select></div>
+      <div><label for="ptyp" style="font-size:16px;color:var(--ink)">Product type</label><select id="ptyp" style="font-weight:700"><option value="tl">TL (term loan)</option><option value="od">OD / DOD</option></select></div>
+      <div class="m-sec"><label for="txn" style="font-size:16px;color:var(--ink)">Fresh ya BT?</label><select id="txn" style="font-weight:700"><option value="fresh">Fresh loan</option><option value="bt">BT (+ top-up)</option></select></div></div>
+      
+      <div style="margin-bottom:14px"><label for="custName">Customer ka naam</label><input id="custName" placeholder="e.g. Ramesh Patel" autocomplete="off"></div>
+      <form class="f" id="ef" onsubmit="return false">
+        <div class="m-sal w sec"><h3>1 · Salary slip</h3><p class="note">Last 3 mahine ki salary slip (PDF). Net salary apne aap bharegi.</p></div>
+        <div class="m-sal w itr"><label for="slipF">Salary slips upload (1–3 ek saath)</label><input type="file" id="slipF" accept=".pdf,.txt" multiple><div style="margin-top:8px"><input id="slipPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="slipMsg" aria-live="polite"></p><div id="slipOut"></div></div>
+        <div class="m-sal"><label for="sal">Net monthly salary (₹)</label><input id="sal" inputmode="numeric" value="65000"></div>
+        <div class="m-sal"><label for="foir">FOIR %</label><input id="foir" inputmode="decimal" value="70"></div>
+        <div class="m-sal w sec"><h3>2 · Bank statement (salary account)</h3><p class="note">Bounces aur salary credit check ke liye.</p></div>
+        <div id="slotSal" style="display:contents"><div class="w itr" id="stmtBlock">
+          <h3 style="font-size:18px;margin-bottom:6px" id="stmtTitle">Bank statement</h3>
+          <p class="note" style="margin:0 0 10px" id="stmtHint">Net-banking wala PDF (scan nahi), last 6–12 mahine. File isi device par padhi jaati hai.</p>
+          <input type="file" id="pdf" accept=".pdf,.txt,.csv" aria-label="Bank statement">
+          <div style="margin-top:8px"><input id="pw" type="password" autocomplete="off" placeholder="PDF password, if any"></div>
+          <p class="note" id="sMsg" aria-live="polite"></p>
+          <div id="sOut" hidden>
+            <div class="stats" style="margin:10px 0">
+              <div class="stat hot"><span>Inward bounces</span><b id="sIn">0</b></div>
+              <div class="stat"><span>Outward returns</span><b id="sOutw">0</b></div>
+              <div class="stat"><span>Return charges</span><b id="sChg">0</b></div>
+              <div class="stat"><span>EMI / NACH debits</span><b id="sEmi">0</b></div>
+            </div>
+            <div id="salBox" hidden><h3 style="font-size:16px;margin:6px 0">Salary credits</h3><div class="scroll"><table><thead><tr><th>Month</th><th style="text-align:right">Salary credit</th></tr></thead><tbody id="scRows"></tbody></table></div><p class="note" id="scNote"></p></div>
+            <div id="abbBox" hidden><h3 style="font-size:16px;margin:6px 0">Banking summary</h3>
+              <div class="stats" style="margin:8px 0"><div class="stat hot"><span>ABB</span><b id="aAbb">—</b></div><div class="stat"><span>Credits / saal</span><b id="aTurn">—</b></div><div class="stat"><span>Mahine</span><b id="aMon">—</b></div><div class="stat"><span>Min balance</span><b id="aMin">—</b></div></div>
+              <div class="scroll"><table><thead><tr><th>Month</th><th style="text-align:right">ABB</th><th style="text-align:right">Credits</th></tr></thead><tbody id="aRows"></tbody></table></div>
+              <p class="note">ABB = har mahine 5, 10, 15, 20, 25 aur aakhri tareekh ka balance. Credits balance badhne se gine gaye.</p>
+              <button type="button" id="useAbb" hidden>use</button></div>
+            <details style="margin-top:10px"><summary style="cursor:pointer;min-height:40px;font-weight:600">Bounce / EMI lines dekhein (galat line ka tick hatayein)</summary>
+              <p class="note">Inward bounce = customer ka apna cheque/EMI return (lender yahi ginte hain). Outward = usne jo cheque jama kiya wo wapas aaya.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" id="useB" hidden>use</button><select id="flt" style="width:auto"><option value="">All lines</option><option value="in">Inward bounces</option><option value="out">Outward returns</option><option value="chg">Charges</option><option value="emi">EMI / NACH</option></select></div>
+              <div class="scroll"><table class="stack"><thead><tr><th>Count</th><th>Type</th><th>Date</th><th>Entry</th></tr></thead><tbody id="sRows"></tbody></table></div>
+            </details>
+          </div>
+        </div></div>
+
+        <div class="m-bus w sec"><h3>1 · ITR program</h3><p class="note">Income tax return ke profit par.</p></div>
+        <div class="m-bus w itr"><h3 style="font-size:18px;margin-bottom:6px">ITR upload — saal-wise</h3><p class="note" style="margin:0 0 10px">Har saal ki file apne box mein. Figures khud bharenge aur neeche comparison banega.</p><div style="margin-bottom:10px"><input id="itrPw" type="password" autocomplete="off" placeholder="PDF password, if any (ITR-V: PAN + DOB)"></div><div id="itrSlots"></div><div><label for="itrBasis">Eligibility ke liye income kaise lein</label><select id="itrBasis"><option value="avg2">Last 2 saal ka average</option><option value="latest">Sirf latest saal</option><option value="avg3">Last 3 saal ka average</option><option value="low">Latest aur 2-saal average mein jo kam ho</option></select></div><p class="note" id="itrMsg" aria-live="polite"></p><div id="itrFound"></div></div>
+        <div class="m-bus"><label for="np">Net profit, last ITR (₹/yr)</label><input id="np" inputmode="numeric" value="900000"></div>
+        <div class="m-bus"><label for="dep">Depreciation (₹/yr)</label><input id="dep" inputmode="numeric" value="80000"></div>
+        <div class="m-bus"><label for="intr">Interest paid on loans (₹/yr)</label><input id="intr" inputmode="numeric" value="60000"></div>
+        <div class="m-bus"><label for="rem">Partner salary / remuneration (₹/yr)</label><input id="rem" inputmode="numeric" value="0"></div>
+        <div class="m-bus w sec"><h3>2 · GST program</h3><p class="note">GSTR-3B turnover par.</p></div>
+        <div class="m-bus w itr"><label for="gstF">Upload GSTR-3B (PDF, ek saath kai mahine)</label><input type="file" id="gstF" accept=".pdf,.txt" multiple><p class="note" id="gstMsg" aria-live="polite">Pichhle 12 mahine ke GSTR-3B chunein. Turnover khud jud jayega.</p><div id="gstOut"></div></div>
+        <div class="m-bus"><label for="gstT">GST turnover, last 12 months (₹)</label><input id="gstT" inputmode="numeric" value="0"></div>
+        <div class="m-bus"><label for="gstp">Max loan % of GST turnover</label><input id="gstp" inputmode="decimal" value="15"></div>
+        <div class="m-bus"><label for="dscr">ITR income factor (0.70 policy)</label><input id="dscr" inputmode="decimal" value="0.70"></div>
+
+        <div class="m-bus w sec"><h3>3 · Banking program</h3><p class="note">Statement upload karte hi ABB, credit turnover aur bounces apne aap bharenge.</p></div>
+        <div id="slotBus" style="display:contents"></div>
+        <div class="m-bank"><label for="abb">Average bank balance, ABB (₹)</label><input id="abb" inputmode="numeric" value="75000"></div>
+        <div class="m-bank"><label for="abbx">ABB to EMI ratio (×)</label><input id="abbx" inputmode="decimal" value="1.5"></div>
+        <div class="m-bank"><label for="turn">Credit turnover, last 12 months (₹)</label><input id="turn" inputmode="numeric" value="4800000"></div>
+        <div class="m-bank"><label for="turnp">Max loan % of turnover</label><input id="turnp" inputmode="decimal" value="15"></div>
+
+        <div class="w sec"><h3>Co-applicant</h3><p class="note">Pati/patni, pita/putra ki income jodne ke liye. Unke chal rahe loans ki EMI alag daalein.</p></div>
+        <div><label for="coType">Co-applicant</label><select id="coType"><option value="none">Nahi hai</option><option value="sal">Salaried</option><option value="bus">Business (ITR)</option></select></div>
+        <div class="m-co"><label for="coName">Naam / rishta</label><input id="coName" placeholder="e.g. Sunita (wife)"></div>
+        <div class="m-co m-cosal w itr"><label for="coSlipF">Co-applicant salary slips (1–3)</label><input type="file" id="coSlipF" accept=".pdf,.txt" multiple><p class="note" id="coSlipMsg" aria-live="polite"></p></div>
+        <div class="m-co m-cobus w itr"><label for="coItrF">Co-applicant ITR / computation (1–3 saal ek saath)</label><input type="file" id="coItrF" accept=".pdf,.txt" multiple><p class="note" id="coItrMsg" aria-live="polite"></p></div>
+        <div class="m-co w itr"><label for="coStF" id="coStL">Co-applicant bank statement</label><input type="file" id="coStF" accept=".pdf,.txt,.csv"><div style="margin-top:8px"><input id="coPw" type="password" autocomplete="off" placeholder="PDF password, if any (teeno files ke liye)"></div><p class="note" id="coStMsg" aria-live="polite"></p></div>
+        <div class="m-co m-cosal"><label for="coSal">Net monthly salary (₹)</label><input id="coSal" inputmode="numeric" value=""></div>
+        <div class="m-co m-cobus"><label for="coItr">ITR cash income (₹/yr: profit + dep + interest)</label><input id="coItr" inputmode="numeric" value=""></div>
+        <div class="m-co m-cobus"><label for="coAbb">Co-applicant ABB (₹)</label><input id="coAbb" inputmode="numeric" value=""></div>
+        <div class="m-co"><label for="coObl">Unki chal rahi EMIs (₹/month)</label><input id="coObl" inputmode="numeric" value="0"></div>
+        <div class="w sec m-od"><h3>Flexi / Dropline OD</h3><p class="note">Limit eligibility jitni; interest sirf use kiye paise par. Dropline mein limit har mahine ghatti hai.</p></div>
+        <div class="m-od"><label for="odUse">Average use kitna (% of limit)</label><input id="odUse" inputmode="decimal" value="60"></div>
+        <div class="m-od"><label for="odIo">Pehle kitne mahine sirf interest (hybrid)</label><input id="odIo" inputmode="numeric" value="0"></div>
+        <div class="w sec m-sec"><h3>Property</h3><p class="note">Property value se LTV ki limit; income aur LTV mein jo kam ho wahi loan.</p></div>
+        <div class="m-sec"><label for="pval">Property market value (₹)</label><input id="pval" inputmode="numeric" value="5000000"></div>
+        <div class="m-sec"><label for="ptype">Property type</label><select id="ptype"><option value="res">Residential (ghar / flat)</option><option value="com">Commercial (shop / office)</option><option value="ind">Industrial / godown</option><option value="plot">Plot (khali zameen)</option></select></div>
+        <div class="m-sec"><label for="ltvp">LTV % (auto, badal sakte hain)</label><input id="ltvp" inputmode="decimal" value=""></div>
+        <div class="w sec m-bt"><h3>BT — chal raha HL / LAP</h3><p class="note">Jis loan ko transfer karna hai. Chal rahe loans list mein is loan ko "BT (transfer)" chunein taaki EMI double na gine.</p></div>
+        <div class="m-bt"><label for="btBank">Abhi kis bank mein</label><input id="btBank" list="bankList" placeholder="e.g. LIC Housing Finance"></div>
+        <div class="m-bt"><label for="btPos">POS / balance (₹)</label><input id="btPos" inputmode="numeric" value="2500000"></div>
+        <div class="m-bt"><label for="btRoi">Abhi ka ROI (%)</label><input id="btRoi" inputmode="decimal" value="10.25"></div>
+        <div class="m-bt"><label for="btRem">Baaki tenure (months)</label><input id="btRem" inputmode="numeric" value="180"></div>
+        <div class="m-bt"><label for="btEmi">Abhi ki EMI (₹)</label><input id="btEmi" inputmode="numeric" value="" placeholder="auto"></div>
+        <div class="m-bt"><label for="btMob">MOB (months)</label><input id="btMob" inputmode="numeric" value="24"></div>
+        <div class="m-bt"><label for="btBnc">Is loan mein bounce, last 12 months</label><input id="btBnc" inputmode="numeric" value="0"></div>
+        <div class="m-bt"><label for="btTop">Top-up chahiye (₹, optional)</label><input id="btTop" inputmode="numeric" value="0"></div>
+        <div class="w sec" style="border-top-color:var(--line)"><h3>Chal rahe loans</h3><p class="note">CIBIL report se har loan daalein. Jo loan chalu rahega uski EMI apne aap obligation mein judegi.</p></div>
+        <div class="w itr" style="margin-bottom:10px"><label for="cibF">CIBIL report PDF upload (loans apne aap bharenge)</label><input type="file" id="cibF" accept=".pdf,.txt"><div style="margin-top:8px"><input id="cibPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="cibMsg" aria-live="polite">Upload karne par neeche ki loan list badal jayegi.</p></div>
+        <div class="w"><div id="loans"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="addLoan">+ Loan jodein</button><button type="button" class="ghost" id="clrLoans">Sab loans hatao</button></div><div class="rows" id="loanSum" style="margin-top:10px"></div></div>
+        <div><label for="obl">Existing EMIs, continuing (₹/month)</label><input id="obl" inputmode="numeric" value="12000"></div>
+        <div><label for="roi">Rate of interest (% p.a.)</label><input id="roi" inputmode="decimal" value="11.5"></div>
+        <div><label for="ten">Tenure (months)</label><input id="ten" inputmode="numeric" value="60"></div>
+        <div><label for="cib">CIBIL score</label><input id="cib" inputmode="numeric" value="742"></div>
+        <div><label for="bnc">Inward bounces, last 6 months</label><input id="bnc" inputmode="numeric" value="0"></div>
+        <div><label for="age">Applicant age (years)</label><input id="age" inputmode="numeric" value="34"></div>
+      </form>
+      <p class="note">Sample figures shown. Bounces bank statement upload se apne aap bharte hain.</p>
+    </div>
+    <div>
+      <div class="slab" id="slab" aria-live="polite">
+        <div class="k" id="rk">Eligible loan amount</div>
+        <div class="big" id="ramt">—</div>
+        <div id="remi" style="font-weight:600"></div>
+      </div>
+      <div class="prog" id="rprog"></div><div id="odBox"></div><div class="rows" id="rrows"></div>
+      <div class="chk" id="rchk"></div>
+      <h3 style="font-size:18px;margin-top:20px">Kaunse bank / NBFC mein fit</h3><div class="chk" id="lmatch"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+        <button id="xlBtn" type="button" hidden>Excel download</button>
+        <button id="toCase" class="ghost">Start case with this</button>
+        <button class="ghost" id="copyElig">Copy summary</button>
+      </div>
+      <p class="note" id="eMsg"></p>
+    </div>
+  </div>
+  <details style="margin-top:28px"><summary style="font-weight:700;cursor:pointer;min-height:44px">How the numbers are worked out</summary>
+    <ul class="note" style="font-size:15px">
+      <li><b>Salaried:</b> max EMI = salary × FOIR − existing EMIs.</li>
+      <li><b>Business:</b> teeno program alag se nikalte hain, aur jisme sabse zyada loan bane wo "Best fit".</li>
+      <li><b>ITR program:</b> monthly cash income = (net profit + depreciation + interest + remuneration) ÷ 12. Max EMI = cash income × 0.70 − existing EMIs (DSCR about 1.43).</li>
+      <li><b>GST program:</b> loan = 12-month GSTR-3B turnover (3.1 a + b + c) × 15%.</li>
+      <li><b>HL / LAP:</b> income se EMI capacity (upar wale hi rules, lambi tenure aur kam ROI par), phir LTV limit — HL mein RBI: ₹30 L tak 90%, ₹75 L tak 80%, usse upar 75%; LAP mein residential 65%, commercial 55%, industrial/plot 50%. Jo kam ho wahi final. Tenure age 60 (salaried) / 65 (business) tak. Secured loan mein GST program 10% margin maan kar income nikalta hai aur banking par turnover cap nahi lagta.</li>
+      <li><b>BT:</b> POS transfer + top-up = final eligibility − POS. Bachat = purani EMI − naye ROI par usi baaki tenure ki EMI.</li>
+      <li><b>Banking program:</b> max EMI = ABB ÷ 1.5 − existing EMIs, capped at 15% of yearly credit turnover.</li>
+      <li>Loan = EMI turned into a principal at the given rate and tenure. CIBIL and bounce flags follow common bank/NBFC norms; each lender's own policy decides final approval.</li>
+    </ul>
+  </details>
+  <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer;min-height:44px">Bank-wise policy badlein</summary>
+    <p class="note" style="font-size:14px">Ye aam market norms par anumaan hain, har bank ki asli policy se milakar badal lijiye. Tick hatane se wo lender list se hat jayega. Turnover lakh mein; bounce = 6 mahine mein kitne chalenge.</p>
+    <div class="scroll"><table><thead><tr><th>Lender</th><th>Min CIBIL</th><th>FOIR %</th><th>Min salary</th><th>Min turnover (L)</th><th>Inward bounce</th><th>Loan bounce</th></tr></thead><tbody id="polRows"></tbody></table></div>
+    <button type="button" class="ghost" id="polReset" style="margin-top:8px">Default norms wapas</button>
+  </details>
+</section>
+
+<style>
+.drop{border:2px dashed var(--line);border-radius:14px;padding:24px;text-align:center;background:var(--soft)}
+.drop input[type=file]{max-width:360px;margin:12px auto 0;display:block;background:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{padding:14px;border:1px solid var(--line);border-radius:10px}
+.stat b{display:block;font-size:clamp(26px,4vw,34px);line-height:1.1}
+.stat.hot{background:var(--y);color:var(--yi);border-color:var(--y)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut)}
+td.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);white-space:nowrap}
+.tag.in{color:var(--bad)}.tag.out{color:var(--warn)}.tag.chg{color:var(--mut)}.tag.emi{color:var(--ok)}
+</style>
+
+
+<style>
+.cf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px;border:1px solid var(--line);border-radius:14px}
+.cf .w{grid-column:1/-1}
+@media(max-width:700px){.cf{grid-template-columns:minmax(0,1fr)}}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 12px}
+.pipe button{background:var(--soft);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.pipe button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+td select{min-height:36px;padding:4px 6px;font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+</style>
+<section class="view band" id="v-cases" hidden>
+  <h2 style="font-size:24px;margin-bottom:12px" id="cfTitle">Log a new case</h2>
+  <form class="cf" id="cf">
+    <div><label for="cName">Customer name</label><input id="cName" required></div>
+    <div><label for="cProd">Product</label><select id="cProd"></select></div>
+    <div><label for="cBank">Bank / NBFC</label><select id="cBank"></select></div>
+    <div><label for="cAmt">Loan amount (₹)</label><input id="cAmt" inputmode="numeric"></div>
+    <div><label for="cCib">CIBIL score</label><input id="cCib" inputmode="numeric"></div>
+    <div><label for="cDate">Login date</label><input id="cDate" type="date"></div>
+    <div><label for="cTl">Team leader</label><select id="cTl"></select></div>
+    <div><label for="cBy">Telecaller / sub-DSA</label><input id="cBy"></div>
+    <div><label for="cSt">Status</label><select id="cSt"></select></div>
+    <div class="w"><label for="cRem">Remarks / query</label><input id="cRem"></div>
+    <div class="w" style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" id="cSave">Save case</button><button type="button" class="ghost" id="cClear">Clear</button></div>
+  </form>
+  <div class="pipe" id="pipe"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <input id="cq" placeholder="Search name, bank, remarks" style="max-width:320px">
+    <button class="ghost" id="cCsv">Copy for MIS sheet</button>
+  </div>
+  <p class="note" id="cMsg" aria-live="polite"></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Customer</th><th>Product</th><th>Bank</th><th>Amount</th><th>CIBIL</th><th>Login</th><th>TL</th><th>Status</th><th>Remarks</th><th>Action</th></tr></thead><tbody id="cRows"></tbody></table></div>
+  <p class="note">Cases are saved in this browser only. For the whole team, this module will sit inside the Firebase CRM app.</p>
+</section>
+</main>
+<datalist id="bankList"></datalist>
+<button id="mbar" type="button" aria-label="Result dekhein"></button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=id=>{const v=parseFloat(String($(id).value).replace(/[,₹\s]/g,''));return isFinite(v)?v:0};
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const lakh=n=>n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/1e5).toFixed(2)+' L':inr(n);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* tabs */
+const show=v=>{document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['elig','cases'].forEach(x=>$('v-'+x).hidden=x!==v);const mb=$('mbar');if(mb)mb.hidden=v!=='elig';if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+const h=location.hash.slice(1);if(['elig','cases'].includes(h))show(h);
+addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(['elig','cases'].includes(x))show(x)});
+
+/* eligibility */
+/* existing loans */
+const LTYPES=['PL','BL','HL','LAP','Car / Auto','Credit card','Gold','Two-wheeler','Consumer durable','OD / CC','Other'];
+const LST=['Chalu rahega','Close karenge','BT (transfer)'];
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const last12M=(()=>{const d=new Date(),a=[];for(let i=11;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);a.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}return a})();
+const mLabel=k=>MN[+k.slice(5)-1]+"'"+k.slice(2,4);
+let loans=store.get('ac_loans',[]);
+const lnum=v=>{const x=parseFloat(String(v??'').replace(/[,₹\s]/g,''));return isFinite(x)?x:0};
+const mob=sd=>{if(!sd)return '';const [y,m]=sd.split('-').map(Number),d=new Date();return Math.max(0,(d.getFullYear()-y)*12+(d.getMonth()+1-m))};
+const lEmi=l=>{const e=lnum(l.emi);return e||(l.type==='Credit card'?Math.round(lnum(l.pos)*0.05):0)};
+function renderLoans(){
+  $('loans').innerHTML=loans.map((l,i)=>`<div class="ln" data-i="${i}"><div class="hd"><b>Loan ${i+1}${l.bank?' · '+esc(l.bank):''}</b><button type="button" class="ghost" data-rm="${i}" style="min-height:36px;padding:4px 10px">Hatao</button></div><div class="g">
+  <div><label>Bank / NBFC</label><input data-ln="bank" value="${esc(l.bank)}" list="bankList"></div>
+  <div><label>Loan type</label><select data-ln="type">${LTYPES.map(t=>`<option ${t===l.type?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  <div><label>Loan amount (₹)</label><input data-ln="amt" inputmode="numeric" value="${esc(l.amt)}"></div>
+  <div><label>Sanction month</label><input data-ln="sd" type="month" value="${esc(l.sd)}"></div>
+  <div><label>MOB (months)</label><input data-ln="mob" inputmode="numeric" value="${esc(l.mob!==''&&l.mob!=null?l.mob:mob(l.sd))}" placeholder="auto"></div>
+  <div><label>EMI (₹/month)</label><input data-ln="emi" inputmode="numeric" value="${esc(l.emi)}" placeholder="${l.type==='Credit card'?'5% of balance':''}"></div>
+  <div><label>POS / balance (₹)</label><input data-ln="pos" inputmode="numeric" value="${esc(l.pos)}"></div>
+  <div style="grid-column:span 2"><label>Is loan ka kya hoga</label><select data-ln="st">${LST.map(t=>`<option ${t===l.st?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  </div><label style="margin-top:10px">Bounce / DPD wale mahine (last 12) — tap karein</label><div class="mchips">${last12M.map(k=>`<button type="button" data-bm="${k}" aria-pressed="${(l.bm||[]).includes(k)}">${mLabel(k)}</button>`).join('')}</div></div>`).join('');
+  loanSummary();
+}
+function loanSummary(){
+  if(!loans.length){$('loanSum').innerHTML='';$('obl').readOnly=false;return}
+  const cont=loans.filter(l=>l.st==='Chalu rahega'),emi=cont.reduce((s,l)=>s+lEmi(l),0);
+  const bt=loans.filter(l=>l.st==='BT (transfer)').reduce((s,l)=>s+lnum(l.pos),0),cl=loans.filter(l=>l.st==='Close karenge').reduce((s,l)=>s+lnum(l.pos),0);
+  const bms=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.includes(k)));
+  $('obl').value=Math.round(emi);$('obl').readOnly=true;
+  const r=[['Total loans',loans.length],['Chalu loans ki EMI (obligation)',inr(emi)],['Total POS',inr(loans.reduce((s,l)=>s+lnum(l.pos),0))]];
+  if(bt)r.push(['BT hone wala POS',inr(bt)]);if(cl)r.push(['Close hone wala POS',inr(cl)]);
+  r.push(['Bounces, last 12 months',bms.length?bms.length+' ('+[...new Set(bms)].sort().map(mLabel).join(', ')+')':'0']);
+  $('loanSum').innerHTML=r.map(x=>`<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
+}
+function loanChecks(c){
+  if(!loans.length)return;
+  const now=last12M,l3=now.slice(-3),l6=now.slice(-6);const all=loans.flatMap(l=>(l.bm||[]).filter(k=>now.includes(k)).map(k=>({k,l})));
+  if(!all.length)c.push(['ok','Loan track clean: last 12 mahine mein koi bounce nahi.']);
+  else{const r3=all.filter(x=>l3.includes(x.k)),r6=all.filter(x=>l6.includes(x.k));
+    const txt=a=>a.map(x=>(x.l.bank||x.l.type)+' '+mLabel(x.k)).join(', ');
+    if(r3.length)c.push(['bad','Last 3 mahine mein loan bounce: '+txt(r3)+'. Zyada-tar bank decline karenge.']);
+    else if(r6.length)c.push(['warn','Last 6 mahine mein loan bounce: '+txt(r6)+'. Kuch NBFC hi lenge, banks zero maangte hain.']);
+    else c.push(['warn','12 mahine mein '+all.length+' bounce ('+txt(all)+'), last 6 mahine clean. Bank ke hisaab se chal sakta hai.'])}
+  const cnt12=loans.filter(l=>{const m=lnum(l.mob!==''&&l.mob!=null?l.mob:mob(l.sd));return l.sd&&m<12&&/PL|BL/.test(l.type)}).length;
+  if(cnt12>=2)c.push(['warn',cnt12+' PL/BL pichhle 12 mahine mein liye gaye: credit-hungry dikhta hai, bank sawal karenge.']);
+  const bt=loans.filter(l=>l.st==='BT (transfer)'&&l.sd&&lnum(l.mob!==''&&l.mob!=null?l.mob:mob(l.sd))<12);
+  if(bt.length)c.push(['warn','BT ke liye zyada-tar lenders 12 MOB maangte hain: '+bt.map(l=>(l.bank||l.type)+' ('+(l.mob||mob(l.sd))+' MOB)').join(', ')+'.']);
+  const cc=loans.filter(l=>l.type==='Credit card'&&!lnum(l.emi));if(cc.length)c.push(['warn','Credit card ki EMI balance ka 5% maani gayi hai.']);
+}
+$('loans').addEventListener('input',e=>{const f=e.target.dataset.ln,box=e.target.closest('.ln');if(!f||!box)return;const l=loans[+box.dataset.i];l[f]=e.target.value;
+  if(f==='sd'){l.mob='';box.querySelector('[data-ln=mob]').value=mob(l.sd)}
+  if(f==='bank')box.querySelector('.hd b').textContent='Loan '+(+box.dataset.i+1)+(l.bank?' · '+l.bank:'');
+  store.set('ac_loans',loans);loanSummary();calc()});
+$('loans').addEventListener('change',e=>{if(e.target.tagName==='SELECT'){const box=e.target.closest('.ln');loans[+box.dataset.i][e.target.dataset.ln]=e.target.value;if(e.target.dataset.ln==='type')renderLoans();store.set('ac_loans',loans);loanSummary();calc()}});
+$('loans').addEventListener('click',e=>{const rm=e.target.dataset.rm,bm=e.target.dataset.bm;
+  if(rm!=null){loans.splice(+rm,1);store.set('ac_loans',loans);renderLoans();calc()}
+  if(bm){const l=loans[+e.target.closest('.ln').dataset.i];l.bm=l.bm||[];l.bm=l.bm.includes(bm)?l.bm.filter(x=>x!==bm):[...l.bm,bm];e.target.setAttribute('aria-pressed',l.bm.includes(bm));store.set('ac_loans',loans);loanSummary();calc()}});
+$('addLoan').onclick=()=>{loans.push({bank:'',type:'PL',amt:'',sd:'',mob:'',emi:'',pos:'',st:'Chalu rahega',bm:[]});store.set('ac_loans',loans);renderLoans();calc();const ins=$('loans').querySelectorAll('[data-ln=bank]');ins[ins.length-1].focus()};
+let clrArm=false;$('clrLoans').onclick=e=>{if(!loans.length)return;if(!clrArm){clrArm=true;e.target.textContent='Pakka? Dobara dabayein';setTimeout(()=>{clrArm=false;e.target.textContent='Sab loans hatao'},4000);return}clrArm=false;e.target.textContent='Sab loans hatao';loans=[];store.set('ac_loans',loans);$('obl').value=0;renderLoans();calc()};
+/* CIBIL report import */
+const TYPEMAP=[[/CREDIT\s*CARD/i,'Credit card'],[/GOLD/i,'Gold'],[/TWO.?WHEELER/i,'Two-wheeler'],[/CONSUMER/i,'Consumer durable'],[/HOUSING|HOME/i,'HL'],[/PROPERTY/i,'LAP'],[/AUTO|CAR|VEHICLE/i,'Car / Auto'],[/OVERDRAFT|CASH\s*CREDIT/i,'OD / CC'],[/BUSINESS|COMMERCIAL|MSME/i,'BL'],[/PERSONAL/i,'PL']];
+const toYM=s=>{const m=s&&s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(!m)return '';let y=+m[3];if(y<100)y+=2000;return y+'-'+String(+m[2]).padStart(2,'0')};
+const gnum=(t,rx)=>{const m=t.match(rx);return m?Math.abs(parseFloat(m[m.length-1].replace(/,/g,''))):0};
+function parseCibil(lines){
+  const txt=lines.join('\n');
+  let score='';const sm=txt.match(/(?:CIBIL|CREDIT|TRANSUNION)[^\n]{0,30}SCORE[^\d\n]{0,40}(\d{3})\b/i)||txt.match(/\bSCORE\s*:?\s*(\d{3})\b/i);if(sm&&+sm[1]>=300&&+sm[1]<=900)score=+sm[1];
+  const starts=[];const rx=/MEMBER\s*NAME|LENDER\s*NAME/ig;let m;while((m=rx.exec(txt)))starts.push(m.index);
+  const out=[];let closed=0,guar=0;
+  starts.forEach((st,i)=>{const b=txt.slice(st,starts[i+1]||txt.length),flat=b.replace(/\n/g,' ');
+    if(/DATE\s*CLOSED\s*:?\s*\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4}/i.test(flat)||/\bCLOSED\b\s*$/im.test(b.split('\n').slice(0,6).join(' '))){closed++;return}
+    if(/GUARANTOR/i.test(flat)){guar++;return}
+    const bank=((flat.match(/(?:MEMBER|LENDER)\s*NAME\s*:?\s*(.+?)(?=\s{2,}|\s+ACCOUNT|\s+TYPE|\s+OWNERSHIP|\s+A\/C|$)/i)||[])[1]||'').trim().slice(0,40);
+    const tline=(flat.match(/ACCOUNT\s*TYPE\s*:?\s*(.{0,40})/i)||[])[1]||'';const tp=(TYPEMAP.find(([r])=>r.test(tline))||[,'Other'])[1];
+    const sd=toYM((flat.match(/(?:DATE\s*)?(?:OPENED|DISBURSED)[^\d]{0,20}(\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4})/i)||[])[1]);
+    const amt=gnum(flat,/(?:SANCTIONED(?:\s*AMOUNT)?|HIGH\s*CREDIT|CREDIT\s*LIMIT)[^\d-]{0,20}(-?[\d,]{3,})/i);
+    const pos=gnum(flat,/CURRENT\s*BALANCE[^\d-]{0,20}(-?[\d,]{1,})/i);
+    const emi=gnum(flat,/EMI(?:\s*AMOUNT)?[^\d-]{0,15}([\d,]{3,})/i);
+    const bm=[];const hi=flat.search(/DAYS\s*PAST\s*DUE|PAYMENT\s*HISTORY|DPD/i);
+    if(hi>=0){const h=flat.slice(hi);const bad=v=>/^(SMA|SUB|DBT|LSS)$/.test(v)||(/^\d{3}$/.test(v)&&+v>0);
+      const pairs=[...h.matchAll(/\b(\d{2})-(\d{2})\s+(\d{3}|STD|SMA|SUB|DBT|LSS|XXX)\b/g)];
+      if(pairs.length)pairs.forEach(p=>{if(bad(p[3]))bm.push('20'+p[2]+'-'+p[1])});
+      else{const ms=[...h.matchAll(/\b(\d{2})-(\d{2})\b(?![-\/]\d)/g)],vs=[...h.matchAll(/\b(\d{3}|STD|SMA|SUB|DBT|LSS|XXX)\b/g)].map(x=>x[1]);
+        if(ms.length&&ms.length===vs.length)ms.forEach((mm,k)=>{if(bad(vs[k]))bm.push('20'+mm[2]+'-'+mm[1])})}}
+    if(!bank&&!amt&&!pos)return;
+    out.push({bank,type:tp,amt:amt||'',sd,mob:'',emi:emi||'',pos:pos||'',st:'Chalu rahega',bm:[...new Set(bm)].filter(k=>last12M.includes(k)),src:'cibil'});
+  });
+  return {score,loans:out,closed,guar};
+}
+async function runCibil(){
+  const f=$('cibF').files[0],msg=$('cibMsg');if(!f)return;
+  try{if(!window.pdfjsLib)throw new Error('PDF reader did not load. Check internet and reload.');
+    const lines=/\.pdf$/i.test(f.name)?await readPdf(f,$('cibPw').value,msg):(await f.text()).split(/\r?\n/);
+    if(lines.join('').replace(/\s/g,'').length<200){msg.textContent='Text nahi mila (scan lagta hai). CIBIL website se download ki hui PDF dein.';return}
+    const r=parseCibil(lines);
+    if(r.score){$('cib').value=r.score;$('cib').dispatchEvent(new Event('input'))}
+    if(!r.loans.length){msg.textContent=(r.score?'CIBIL score '+r.score+' bhar diya. ':'')+'Chalu loans pehchane nahi gaye — haath se jodein. (Experian/CRIF report ka format alag hota hai.)';return}
+    loans=r.loans;store.set('ac_loans',loans);renderLoans();calc();
+    msg.textContent=`${r.score?'Score '+r.score+' · ':''}${r.loans.length} chalu loan bhar diye`+(r.closed?`, ${r.closed} closed chhode`:'')+(r.guar?`, ${r.guar} guarantor wale chhode`:'')+'. EMI aur bank naam ek baar check karein — CIBIL mein EMI aksar khali hoti hai.';
+  }catch(e){msg.textContent=e&&e.name==='PasswordException'?'Password laga hai. Password daal kar file dobara chunein.':'File nahi padh paya: '+(e&&e.message||e)}
+}
+$('cibF').onchange=runCibil;$('cibPw').addEventListener('change',()=>{if($('cibF').files[0])runCibil()});
+
+/* lender policies (market norms, editable) */
+const LPOL0=[
+ ['HDFC Bank','bank',750,65,25000,0,0],['ICICI Bank','bank',750,65,30000,0,0],['Axis Bank','bank',730,65,25000,0,0],['Kotak','bank',750,60,30000,0,0],
+ ['IDFC First','bank',725,70,20000,1,0],['IndusInd','bank',725,65,25000,1,0],['Central Bank of India','bank',700,60,20000,0,0],
+ ['Bajaj Finance','nbfc',700,70,25000,2,1],['Tata Capital','nbfc',725,70,20000,1,0],['Aditya Birla Capital','nbfc',700,70,20000,2,1],['L&T Finance','nbfc',700,70,20000,2,1],
+ ['Godrej Capital','nbfc',725,70,25000,1,0],['Poonawalla Fincorp','nbfc',700,70,25000,2,1],['Piramal Finance','nbfc',680,75,18000,2,1],['Chola','nbfc',680,75,15000,2,1],
+ ['AU Small Finance','bank',680,70,15000,2,1],['SMFG India Credit','nbfc',680,75,15000,2,1],
+ ['LIC Housing Finance','nbfc',700,65,15000,1,0],['Aadhar Housing Finance','nbfc',650,70,10000,2,1]
+].map(([name,kind,cib,foir,sal,bnc,lb])=>({name,kind,cib,foir,sal,minT:kind==='bank'?50:25,bnc,lb,on:true}));
+const LPROD={'LIC Housing Finance':'hl lap','Aadhar Housing Finance':'hl lap','Godrej Capital':'hl lap bl','Poonawalla Fincorp':'ul lap','SMFG India Credit':'ul lap','Chola':'hl lap bl','Piramal Finance':'hl lap ul','Kotak':'ul hl lap'};
+LPOL0.forEach(p=>p.prods=LPROD[p.name]||'ul hl lap');
+let lpol=store.get('ac_lpol',null)||LPOL0;
+LPOL0.forEach(d=>{const x=lpol.find(p=>p.name===d.name);if(!x)lpol.push(JSON.parse(JSON.stringify(d)));else if(!x.prods)x.prods=d.prods});
+function renderPol(){
+  $('polRows').innerHTML=lpol.map((p,i)=>`<tr data-i="${i}"><td><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;margin:0"><input type="checkbox" data-p="on" ${p.on?'checked':''} style="width:20px;min-height:20px">${esc(p.name)}</label></td>${['cib','foir','sal','minT','bnc','lb'].map(k=>`<td><input data-p="${k}" inputmode="numeric" value="${esc(p[k])}" style="min-height:36px;padding:4px 6px;font-size:14px;width:5.5em"></td>`).join('')}</tr>`).join('');
+}
+function lenderFit(ctx){
+  const loanB6=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.slice(-6).includes(k))).length;
+  const turnL=Math.max(num('gstT'),num('turn'))/1e5;
+  const rows=lpol.filter(p=>p.on&&(p.prods||'ul hl lap').split(' ').some(x=>prod==='pl'?x==='ul':prod==='bl'?(x==='ul'||x==='bl'):x===prod)).map(p=>{const why=[];let amt=0;
+    if(ctx.cib&&ctx.cib<p.cib)why.push('CIBIL '+p.cib+'+ chahiye');
+    if(ctx.bnc>p.bnc)why.push('inward bounce max '+p.bnc);
+    if(loanB6>p.lb)why.push(p.lb?'loan bounce max '+p.lb+' (6m)':'6 mahine mein loan bounce nahi chalega');
+    if(mode==='sal'){const s=num('sal');if(s<p.sal)why.push('min salary '+inr(p.sal));amt=fit(s*p.foir/100-ctx.obl,Infinity,ctx.roi,ctx.n).amt;if(prod==='hl'||prod==='lap')amt=Math.min(amt,ltvCap().cap,ctx.bt?Infinity:Infinity);if(ctx.bt)amt=amt>=ctx.bt.pos?Math.min(amt,ctx.amt):0;}
+    else{if(turnL&&turnL<p.minT)why.push('min turnover '+p.minT+' L');amt=ctx.amt;}
+    if(amt<=0)why.push('EMI capacity nahi bachi');
+    return {p,amt,why};});
+  const ok=rows.filter(r=>!r.why.length).sort((a,b)=>b.amt-a.amt),no=rows.filter(r=>r.why.length);
+  $('lmatch').innerHTML=(ok.length?ok.map(r=>`<div class="ok"><b>${esc(r.p.name)}</b> · ${esc(lakh(r.amt))}${mode==='sal'?' <span class="note">(FOIR '+esc(r.p.foir)+'%)</span>':''}</div>`).join(''):'<div class="bad">Abhi kisi lender ki policy mein fit nahi.</div>')+
+    (no.length?`<details><summary style="cursor:pointer;min-height:40px;font-weight:600">${no.length} lender fit nahi — kyun?</summary>${no.map(r=>`<div class="bad"><b>${esc(r.p.name)}</b>: ${esc(r.why.join(', '))}</div>`).join('')}</details>`:'');
+  return ok.map(r=>r.p.name+' · '+lakh(r.amt));
+}
+renderPol();
+$('polRows').addEventListener('input',e=>{const k=e.target.dataset.p,tr=e.target.closest('tr');if(!k||!tr)return;const p=lpol[+tr.dataset.i];p[k]=k==='on'?e.target.checked:lnum(e.target.value);store.set('ac_lpol',lpol);calc()});
+$('polRows').addEventListener('change',e=>{if(e.target.dataset.p==='on'){lpol[+e.target.closest('tr').dataset.i].on=e.target.checked;store.set('ac_lpol',lpol);calc()}});
+$('polReset').onclick=()=>{lpol=JSON.parse(JSON.stringify(LPOL0));store.set('ac_lpol',lpol);renderPol();calc()};
+/* product: UL / HL / LAP, fresh / BT */
+const normP=(p,m)=>p==='ul'||p==='od'?(m==='sal'?'pl':'bl'):(p||'pl');
+let txn=store.get('ac_txn','fresh'),ptyp=store.get('ac_ptyp','tl');if(store.get('ac_prod','')==='od')ptyp='od';let prod=normP(store.get('ac_prod','pl'),store.get('ac_mode','sal'));
+const PDEF={pl:{roi:11.5,ten:60},bl:{roi:14,ten:48},hl:{roi:8.75,ten:240},lap:{roi:10,ten:180}};
+const LTVT={res:65,com:55,ind:50,plot:50};
+function applyVis(){const sp=prod==='hl'||prod==='lap';document.querySelectorAll('.m-sec').forEach(e=>e.hidden=!sp);document.querySelectorAll('.m-bt').forEach(e=>e.hidden=!sp||txn!=='bt');document.querySelectorAll('.m-od').forEach(e=>e.hidden=ptyp!=='od');
+  const ct=$('coType').value;document.querySelectorAll('.m-co').forEach(e=>e.hidden=ct==='none');document.querySelectorAll('.m-cosal').forEach(e=>e.hidden=ct!=='sal');document.querySelectorAll('.m-cobus').forEach(e=>e.hidden=ct!=='bus');
+  const pt=$('ptype');[...pt.options].forEach(o=>o.hidden=prod==='hl'&&o.value!=='res');if(prod==='hl')pt.value='res';}
+function setLtvDefault(){$('ltvp').value=prod==='hl'?'':LTVT[$('ptype').value];$('ltvp').placeholder=prod==='hl'?'RBI: 90% / 80% / 75%':''}
+const syncProd=()=>{$('prod').value=prod==='pl'?'pl-sal':prod==='bl'?'bl-bus':prod+'-'+(mode==='sal'?'sal':'bus')};
+$('txn').value=txn;try{$('ptype').value=store.get('ac_ptype','res')}catch(e){}
+$('prod').onchange=()=>{const [pp,mm]=$('prod').value.split('-');prod=pp;store.set('ac_prod',prod);if(mm!==mode)setTimeout(()=>setMode(mm));$('roi').value=PDEF[prod].roi;$('ten').value=PDEF[prod].ten;applyVis();setLtvDefault();$('roi').dispatchEvent(new Event('input'))};
+$('coType').onchange=()=>{store.set('ac_co',$('coType').value);$('coStL').textContent=$('coType').value==='sal'?'Co-applicant salary account statement':'Co-applicant bank statement (banking / ABB)';applyVis();calc()};try{$('coType').value=store.get('ac_co','none')}catch(e){}
+$('ptyp').value=ptyp;$('ptyp').onchange=()=>{ptyp=$('ptyp').value;store.set('ac_ptyp',ptyp);applyVis();calc()};
+$('txn').onchange=()=>{txn=$('txn').value;store.set('ac_txn',txn);applyVis();calc()};
+$('ptype').onchange=()=>{store.set('ac_ptype',$('ptype').value);setLtvDefault();$('ltvp').dispatchEvent(new Event('input'))};
+function ltvCap(){const V=num('pval');if(!V)return {cap:Infinity,txt:'Property value nahi dala'};
+  const lp=num('ltvp');if(prod==='hl'&&!lp){const c=Math.max(Math.min(0.9*V,3000000),Math.min(0.8*V,7500000),0.75*V);return {cap:c,txt:'RBI LTV: '+(c/V*100).toFixed(0)+'% of '+lakh(V)}}
+  const p=lp||LTVT[$('ptype').value];return {cap:V*p/100,txt:p+'% of '+lakh(V)};}
+let mode=store.get('ac_mode','sal');if(mode!=='sal')mode='bus';
+const setMode=m=>{mode=m;store.set('ac_mode',m);$('ctype').value=m;$(m==='sal'?'slotSal':'slotBus').appendChild($('stmtBlock'));$('stmtTitle').textContent=m==='sal'?'Salary account statement':'Bank statement (current / main account)';if(typeof renderAbb==='function'&&window._stReady)renderAbb();if(m==='sal'&&prod==='bl'){prod='pl';store.set('ac_prod',prod)}if(m!=='sal'&&prod==='pl'){prod='bl';store.set('ac_prod',prod)}syncProd();
+  document.querySelectorAll('.m-sal').forEach(e=>e.hidden=m!=='sal');document.querySelectorAll('.m-bus,.m-bank').forEach(e=>e.hidden=m==='sal');
+  $('ctypeHint').textContent=m==='sal'?'Salary slip / bank statement ke hisaab se FOIR par.':'ITR, GST aur banking — jo documents hain wo daalein, tool batayega kaunse program mein sabse zyada loan banega.';calc()};
+$('ctype').onchange=()=>setMode($('ctype').value);
+const fields=[...document.querySelectorAll('#ef input:not([type=file]):not([type=password]):not([data-ln])')];
+const saved=store.get('ac_inputs',{});fields.forEach(i=>{if(saved[i.id]!=null)i.value=saved[i.id];i.addEventListener('input',()=>{const o={};fields.forEach(f=>o[f.id]=f.value);store.set('ac_inputs',o);calc()})});
+const pv=(emi,roi,n)=>{const r=roi/1200;return r?emi*(1-Math.pow(1+r,-n))/r:emi*n};
+const pmt=(p,roi,n)=>{const r=roi/1200;return r?p*r/(1-Math.pow(1+r,-n)):p/n};
+const fit=(emi,cap,roi,n)=>{emi=Math.max(0,emi);let amt=pv(emi,roi,n);if(amt>cap){amt=cap;emi=pmt(amt,roi,n)}amt=Math.floor(amt/1000)*1000;return {amt,emi:amt>0?emi:0}};
+let last=null;
+function calc(){
+  const obl=num('obl'),roi=num('roi'),cib=num('cib'),bnc=num('bnc'),age=num('age'),sec=prod==='hl'||prod==='lap';
+  const ct=$('coType').value,coCap=ct==='sal'?Math.max(0,num('coSal')*num('foir')/100-num('coObl')):ct==='bus'?Math.max(0,Math.max(num('coItr')/12*num('dscr'),num('coAbb')/(num('abbx')||1.5))-num('coObl')):0;
+  let n=Math.max(1,num('ten')),rows=[],amt=0,emi=0,label,progs=[],nCut='';
+  if(sec&&age){const ret=mode==='sal'?60:65,mx=Math.max(12,(ret-age)*12);if(n>mx){nCut='Tenure '+n+' se '+mx+' months kiya (age '+ret+' tak).';n=mx}}
+  if(mode==='sal'){const s=num('sal'),f=num('foir');({amt,emi}=fit(s*f/100-obl+coCap,Infinity,roi,n));label='Salaried · FOIR '+f+'%';
+    rows=[['Net salary',inr(s)],['Allowed total EMI ('+f+'%)',inr(s*f/100)],['Less existing EMIs',inr(obl)]];if(coCap)rows.push(['Co-applicant se EMI capacity','+'+inr(coCap)]);$('rprog').innerHTML='';}
+  else{
+    const np=num('np'),dep=num('dep'),it=num('intr'),rm=num('rem'),k=num('dscr'),cash=(np+dep+it+rm)/12;
+    const g=num('gstT'),gp=num('gstp'),abb=num('abb'),x=num('abbx')||1,t=num('turn'),tp=num('turnp');
+    if(cash>0){const r=fit(cash*k-obl+coCap,Infinity,roi,n);progs.push({k:'itr',name:'ITR program',...r,why:`Cash income ${inr(cash)}/mo × ${k} − EMIs ${inr(obl)}`})}else progs.push({k:'itr',name:'ITR program',na:'ITR upload nahi hui'});
+    if(g>0){const r=sec?fit(g/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,g*gp/100,roi,n);progs.push({k:'gst',name:'GST program',...r,why:(sec?`GST turnover ${lakh(g)} par 10% margin maan kar × ${k}`:`GST turnover ${lakh(g)} × ${gp}%`)+(abb&&r.emi>abb?' · EMI ABB se zyada, bank balance kamzor':'')})}else progs.push({k:'gst',name:'GST program',na:'GSTR-3B upload nahi hua'});
+    if(abb>0){const r=fit(abb/x-obl+coCap,!sec&&t>0?t*tp/100:Infinity,roi,n);progs.push({k:'bank',name:'Banking program',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs`+(!sec&&t>0?`, cap ${tp}% of ${lakh(t)} credits`:'')})}else progs.push({k:'bank',name:'Banking program',na:'ABB nahi dala'});
+    const ok=progs.filter(p=>!p.na&&p.amt>0).sort((a,b)=>b.amt-a.amt);const best=ok[0];
+    if(best){amt=best.amt;emi=best.emi;label='Best fit: '+best.name}else label='Business · koi program fit nahi';
+    $('rprog').innerHTML=progs.map(p=>`<div class="${best&&p.k===best.k?'best':''}"><strong>${esc(p.name)}${best&&p.k===best.k?'<i>Best fit</i>':''}</strong><b>${p.na?'—':p.amt>0?esc(inr(p.amt)):'Not eligible'}</b><span>${esc(p.na||(p.amt>0?'EMI '+inr(p.emi)+' · '+p.why:p.why))}</span></div>`).join('');
+    if(ok.length>1)rows.push(['Doosra option',ok[1].name+' · '+lakh(ok[1].amt)]);
+    if(coCap)rows.push(['Co-applicant se EMI capacity (ITR/Banking mein juda)','+'+inr(coCap)]);
+    if(g>0&&cash>0)rows.push(['ITR profit ÷ GST turnover',(np/g*100).toFixed(1)+'%']);
+  }
+  let ltvTxt='',bt=null;
+  if(sec){const L=ltvCap();ltvTxt=L.txt;rows.push(['Income se eligibility',amt>0?inr(amt):'—']);rows.push(['LTV limit ('+L.txt+')',isFinite(L.cap)?inr(L.cap):'—']);
+    if(amt>L.cap){amt=Math.floor(L.cap/1000)*1000;emi=pmt(amt,roi,n);rows.push(['Final','LTV se limit'])}else if(amt>0&&isFinite(L.cap))rows.push(['Final','Income se limit']);
+    label=(prod==='hl'?'Home loan':'LAP')+(txn==='bt'?' BT':' fresh')+' · '+label;
+    if(txn==='bt'){const pos=num('btPos'),or=num('btRoi'),rem=Math.max(1,num('btRem')),oe=num('btEmi')||pmt(pos,or,rem),ne=pmt(pos,roi,rem),top=Math.max(0,Math.floor((amt-pos)/1000)*1000),want=num('btTop');
+      bt={pos,or,rem,oe,ne,top,want,save:(oe-ne)*rem,bank:$('btBank').value.trim(),mob:num('btMob'),bb:num('btBnc')};
+      rows.push(['BT amount (POS)',inr(pos)],['Top-up available',inr(top)],['EMI abhi → naye ROI par (same tenure)',inr(oe)+' → '+inr(ne)],['Total bachat (interest)',bt.save>0?inr(bt.save):'—']);}}
+  if(bt){const tot=bt.pos+Math.min(bt.top,bt.want||bt.top);$('rk').textContent='BT + top-up · '+label;$('ramt').textContent=amt>=bt.pos?inr(tot):'BT possible nahi';
+    $('remi').textContent=amt>=bt.pos?`BT ${lakh(bt.pos)} + top-up ${lakh(Math.min(bt.top,bt.want||bt.top))} · EMI ${inr(pmt(tot,roi,n))} for ${n} months at ${roi}%`:'Income/LTV se POS bhi cover nahi hota';amt=amt>=bt.pos?tot:0;emi=amt?pmt(amt,roi,n):0}
+  else{$('rk').textContent='Eligible loan amount · '+label;$('ramt').textContent=amt>0?inr(amt):'Not eligible';
+  $('remi').textContent=amt>0?'EMI '+inr(emi)+' for '+n+' months at '+roi+'% ('+lakh(amt)+')':(mode==='sal'?'Existing EMIs already use the full limit':'Documents daalein ya EMIs check karein');}
+  let od=null;
+  if(ptyp==='od'&&amt>0){const use=num('odUse')/100,io=Math.min(num('odIo'),n),r=roi/1200,yrs=Math.ceil(n/12),sched=[];
+    for(let y=1;y<=yrs;y++){const m0=(y-1)*12,m1=Math.min(y*12,n);const lim=m=>m<io?amt:amt*Math.max(0,1-(m-io)/Math.max(1,n-io));sched.push({y,a:lim(m0),b:lim(m1),int:lim(m0)*use*r})}
+    const totOd=sched.reduce((s,x)=>s+((x.a+x.b)/2*use*r*Math.min(12,n-(x.y-1)*12)),0),totTl=emi*n-amt;
+    od={use,io,sched,first:amt*use*r,dropM:amt/Math.max(1,n-io),totOd,totTl};
+    $('rk').textContent='OD limit · '+label;$('remi').textContent=`Limit ${lakh(amt)} · ${(use*100).toFixed(0)}% use par interest ~${inr(od.first)}/mahina · limit ${inr(od.dropM)}/mahina ghategi`+(io?` (${io} mahine baad)`:'');
+    rows.push(['Term loan EMI (comparison)',inr(emi)],['OD: pehle mahine interest ('+(use*100).toFixed(0)+'% use)',inr(od.first)],['Total interest: OD vs term loan',lakh(totOd)+' vs '+lakh(totTl)]);
+    $('odBox').innerHTML=`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Saal</th><th style="text-align:right">Limit shuru</th><th style="text-align:right">Limit end</th><th style="text-align:right">Interest/mahina*</th></tr></thead><tbody>${sched.map(x=>`<tr><td>${x.y}</td><td class="n">${esc(lakh(x.a))}</td><td class="n">${esc(lakh(x.b))}</td><td class="n">${esc(inr(x.int))}</td></tr>`).join('')}</tbody></table></div><p class="note">*saal ki shuruaat mein, ${(use*100).toFixed(0)}% use par. Limit se upar ka use account ko overdue karta hai.</p>`;}
+  else $('odBox').innerHTML='';
+  if(amt>0&&!od)rows.push(['Proposed EMI',inr(emi)]);
+  $('rrows').innerHTML=rows.map(r=>`<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
+  const c=[];
+  if(!cib)c.push(['warn','CIBIL not entered yet. Run CIBIL before login.']);
+  else if(cib>=750)c.push(['ok','CIBIL '+cib+': good for all banks and NBFCs.']);
+  else if(cib>=700)c.push(['ok','CIBIL '+cib+': fine for most lenders; best rates usually need 750+.']);
+  else if(cib>=650)c.push(['warn','CIBIL '+cib+': mostly NBFCs only, expect higher rate.']);
+  else c.push(['bad','CIBIL '+cib+': most lenders will decline. Check report for overdues first.']);
+  loanChecks(c);
+  if(nCut)c.push(['warn',nCut]);
+  if(sec&&!num('pval'))c.push(['warn','Property value daalein — HL/LAP mein LTV se limit lagti hai.']);
+  if(sec&&prod==='lap'&&$('ptype').value==='plot')c.push(['warn','Khali plot par LAP kam lenders dete hain (zyada-tar NBFC, LTV kam).']);
+  if(bt){if(bt.mob<12)c.push(['bad','BT ke liye 12 MOB chahiye; abhi '+bt.mob+' MOB.']);else c.push(['ok','MOB '+bt.mob+': BT ke liye theek.']);
+    if(bt.bb>0)c.push(['bad','BT wale loan mein 12 mahine mein '+bt.bb+' bounce: banks BT nahi lenge, kuch NBFC hi.']);else c.push(['ok','BT loan ka track clean (12 mahine).']);
+    if(roi>=bt.or)c.push(['warn','Naya ROI ('+roi+'%) purane ('+bt.or+'%) se kam nahi — BT ka fayda sirf top-up ke liye.']);
+    if(bt.want>bt.top)c.push(['warn','Top-up '+lakh(bt.want)+' maanga, eligibility sirf '+lakh(bt.top)+'.']);
+    if(loans.length&&!loans.some(l=>l.st==='BT (transfer)'))c.push(['warn','Chal rahe loans mein BT wala loan "BT (transfer)" mark karein, warna uski EMI obligation mein gin rahi hai.'])}
+  if(bnc===0)c.push(['ok','No inward bounces in 6 months.']);
+  else if(bnc<=2)c.push(['warn',bnc+' inward bounce(s) in 6 months: many NBFCs accept up to 2, banks prefer zero (none in last 3 months).']);
+  else c.push(['bad',bnc+' inward bounces in 6 months: most lenders will decline.']);
+  const endAge=age+n/12;
+  if(age&&(age<21))c.push(['bad','Age below 21: most lenders need 21+.']);
+  if(age&&endAge>(mode==='sal'?60:65))c.push(['warn','Age at loan end '+endAge.toFixed(0)+': above usual limit ('+(mode==='sal'?'60 salaried':'65 self-employed')+'). Cut tenure.']);
+  if(mode==='bus'){const g=num('gstT'),np=num('np');
+    if(g>0&&np>0){const mg=np/g*100;if(mg<2)c.push(['warn','ITR profit GST turnover ka sirf '+mg.toFixed(1)+'% hai: bank margin low maanega.']);else if(mg>30)c.push(['warn','ITR profit GST turnover ka '+mg.toFixed(0)+'% hai: bahut zyada, ITR aur GST mila kar dekhein.']);else c.push(['ok','ITR profit aur GST turnover mel khate hain ('+mg.toFixed(1)+'% margin).'])}
+    if(gstGap)c.push(['warn',gstGap])}
+  if(ct!=='none'){const cs=(coDocs||{}).st;if(cs){if(cs.inb>0)c.push(['warn','Co-applicant ke statement mein '+cs.inb+' inward bounce.']);else c.push(['ok','Co-applicant ka statement clean (koi inward bounce nahi).']);
+      if(ct==='sal'&&cs.salAvg&&num('coSal')&&Math.abs(cs.salAvg-num('coSal'))/num('coSal')>0.15)c.push(['warn','Co-applicant ki slip salary aur bank salary credit mein 15% se zyada farak.'])}
+    else c.push(['warn','Co-applicant ka bank statement upload nahi hua.'])}
+  if(mode==='sal'){const sl=(slips||[]);if(!sl.length)c.push(['warn','Salary slip upload nahi hui.']);
+    if(abbRes){const sa=salAvg(),s=num('sal');if(!sa)c.push(['warn','Statement mein salary credit nahi dikha. Cash salary par zyada-tar banks PL/HL nahi dete.']);else if(s&&Math.abs(sa-s)/s>0.15)c.push(['warn','Slip ki net salary ('+inr(s)+') aur bank mein aayi salary ('+inr(sa)+') mein 15% se zyada farak.']);else c.push(['ok','Salary bank mein aa rahi hai: average '+inr(sa)+'.'])}
+    else c.push(['warn','Salary account ka statement upload nahi hua — bounce check baaki.'])}
+  else if(!abbRes)c.push(['warn','Bank statement upload nahi hua — bounce aur ABB check baaki.']);
+  if(mode==='sal'&&num('sal')<25000)c.push(['warn','Salary below ₹25,000: few lenders for PL.']);
+  $('rchk').innerHTML=c.map(x=>`<div class="${x[0]}">${esc(x[1])}</div>`).join('');
+  last={amt,emi,n,roi,cib,bnc,label,prod,txn,ltvTxt,bt,od,coCap};
+  if(window._cfReady)cfAuto();
+  last.lenders=lenderFit({cib,bnc,obl,roi,n,amt,bt});
+  $('mbar').innerHTML=`<span>${esc(label)}</span><b style="white-space:nowrap">${amt>0?esc(lakh(amt)):'—'} ↓</b>`;
+}
+$('copyElig').onclick=()=>{if(!last)return;const pr=[...document.querySelectorAll('#rprog strong')].map((e,i)=>e.firstChild.textContent+': '+document.querySelectorAll('#rprog b')[i].textContent).join('\n');const t=`Eligibility (${last.label})${pr?'\n'+pr:''}\nLoan: ${inr(last.amt)}\nEMI: ${inr(last.emi)} × ${last.n} months @ ${last.roi}%\nCIBIL: ${last.cib||'-'} | Inward bounces (6m): ${last.bnc}\n— Atharva Finvisor`;navigator.clipboard.writeText(t).then(()=>$('eMsg').textContent='Copied. Paste in WhatsApp.',()=>$('eMsg').textContent='Copy blocked; select text manually.')};
+$('mbar').onclick=()=>$('slab').scrollIntoView({behavior:'smooth',block:'start'});
+$('toCase').onclick=()=>{if(window.APP&&window.parent&&window.parent.appNewCase){const r=buildReport();const txt=r.sheets[0].rows.filter(x=>x.length&&x.some(v=>v!==''&&v!=null)).map(x=>x.filter(v=>v!==''&&v!=null).join(': ')).join('\n');window.parent.appNewCase({name:$('custName').value.trim(),prod:({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod]+(ptyp==='od'?'':''),amt:last?.amt||'',cib:last?.cib||'',report:txt});return}resetCase();pendingReport=buildReport();$('cName').value=$('custName').value.trim();$('cAmt').value=last?.amt||'';$('cCib').value=last?.cib||'';$('cProd').value=ptyp==='od'?'Flexi OD / DOD':({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod];show('cases');$('cName').focus()};
+applyVis();if($('ltvp').value===''&&prod!=='hl')setLtvDefault();else $('ltvp').placeholder=prod==='hl'?'RBI: 90% / 80% / 75%':'';renderLoans();setMode(mode);
+
+/* statement */
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const RX_RET=/RETURN|\bRTN\b|RTN[ _\/-]|BOUNCE|INSUFF|INSUF|FUNDS?\s*INSUF|DISHONOU?R|UNPAID|\bREJECT|EXCEEDS ARRANGEMENT|\bRET\b|CHQ RET|ECS RET|NACH RET|ACH RET/i;
+const RX_CHG=/CHG|CHARGE|CHRG|PENAL|\bFEE\b|GST/i;
+const RX_OUT=/O\/W|OUTWARD|\bOW\b|CLG RET.*DEP|DEPOSIT.*RET/i;
+const RX_EMI=/NACH|\bACH\b|ECS|\bEMI\b|\bSI\b|MANDATE/i;
+const RX_NOT=/INCOME\s*TAX\s*RETURN|ITR|REFUND/i;
+const RX_DATE=/\b(\d{1,2}[\/\-.](\d{1,2}|[A-Za-z]{3})[\/\-.]\d{2,4}|\d{1,2}\s[A-Za-z]{3}\s\d{2,4})\b/;
+let sLines=[];
+async function readPdf(file,pw,msg){
+  msg=msg||$('sMsg');
+  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),password:pw||undefined}).promise;const out=[];
+  for(let p=1;p<=doc.numPages;p++){msg.textContent='Reading page '+p+' of '+doc.numPages+'…';
+    const tc=await(await doc.getPage(p)).getTextContent();const byY=new Map();
+    for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]/3);if(!byY.has(y))byY.set(y,[]);byY.get(y).push([it.transform[4],it.str])}
+    [...byY.entries()].sort((a,b)=>b[0]-a[0]).forEach(([,a])=>out.push(a.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()))}
+  return out;
+}
+function classify(lines){
+  const res=[];
+  lines.forEach(l=>{if(l.length<8||RX_NOT.test(l))return;let t=null;
+    if(RX_RET.test(l)){t=RX_CHG.test(l)?'chg':RX_OUT.test(l)?'out':'in'}
+    else if(RX_EMI.test(l)&&/\bDR\b|DEBIT|\bD\b|-/i.test(l))t='emi';
+    if(t)res.push({t,l,d:(l.match(RX_DATE)||[''])[0],on:t!=='emi'||true})});
+  return res;
+}
+/* ABB from statement */
+const MON3={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function parseBalances(lines){
+  const tx=[];
+  for(const l of lines){
+    const head=l.slice(0,30),dm=head.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ,]+(\d{2,4})/);if(!dm)continue;
+    let mo=/^\d+$/.test(dm[2])?+dm[2]-1:MON3[dm[2].toLowerCase()];let y=+dm[3];if(y<100)y+=2000;
+    if(mo==null||mo<0||mo>11||+dm[1]<1||+dm[1]>31||y<2000)continue;
+    const am=[...l.slice(dm.index+dm[0].length).matchAll(/(-?[\d,]*\d\.\d{2})(\s*\(?(Cr|Dr|CR|DR)\)?)?/g)];if(am.length<2)continue;
+    const lb=am[am.length-1];let bal=parseFloat(lb[1].replace(/,/g,''));if(lb[3]&&/dr/i.test(lb[3]))bal=-Math.abs(bal);
+    tx.push({d:new Date(y,mo,+dm[1]),bal,l});
+  }
+  if(tx.length<5)return null;
+  if(tx[0].d>tx[tx.length-1].d)tx.reverse();
+  tx.sort((a,b)=>a.d-b.d);
+  const mk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const cred={},sal={};for(let i=1;i<tx.length;i++){const df=tx[i].bal-tx[i-1].bal;if(df>0){const k=mk(tx[i].d);cred[k]=(cred[k]||0)+df;if(/SALARY|\bSAL\b|SAL[\s\/-]*CR|PAYROLL|SAL FOR|SALARY CR/i.test(tx[i].l)&&!/RETURN|RTN|REVERS/i.test(tx[i].l))sal[k]=(sal[k]||0)+df}}
+  const first=tx[0].d,lastD=tx[tx.length-1].d,months=[];
+  for(let d=new Date(first.getFullYear(),first.getMonth(),1);d<=lastD;d=new Date(d.getFullYear(),d.getMonth()+1,1)){
+    const ld=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),pts=[];
+    for(const day of [5,10,15,20,25,ld]){const at=new Date(d.getFullYear(),d.getMonth(),day,23,59);if(at<first||at>new Date(lastD.getFullYear(),lastD.getMonth(),lastD.getDate(),23,59))continue;
+      let b=null;for(const t of tx){if(t.d<=at)b=t.bal;else break}if(b!=null)pts.push(b)}
+    if(pts.length)months.push({k:mk(d),abb:pts.reduce((s,x)=>s+x,0)/pts.length,pts:pts.length,cr:cred[mk(d)]||0});
+  }
+  const full=months.filter(m=>m.pts>=4),use=(full.length?full:months).slice(-12),use6=use.slice(-6);
+  const abb=use6.reduce((s,m)=>s+m.abb,0)/use6.length,turn=use.reduce((s,m)=>s+m.cr,0)/use.length*12;
+  const salCr=Object.keys(sal).sort().map(k=>({k,v:sal[k]})).slice(-6);
+  return {months:use,abb,turn,min:Math.min(...tx.map(t=>t.bal)),n:tx.length,salCr};
+}
+var abbRes=null;
+function renderAbb(){
+  const r=abbRes;$('abbBox').hidden=!r||mode==='sal';$('salBox').hidden=!r||mode!=='sal';if(!r)return;
+  const sc=r.salCr||[];$('scRows').innerHTML=sc.length?sc.map(x=>`<tr><td>${esc(mLabel(x.k))}</td><td class="n">${esc(inr(x.v))}</td></tr>`).join(''):'<tr><td colspan="2">Statement mein "SALARY" wala credit nahi mila.</td></tr>';$('scNote').textContent=sc.length?'Average (last 3): '+inr(salAvg()):'';
+  $('aAbb').textContent=lakh(r.abb);$('aTurn').textContent=lakh(r.turn);$('aMon').textContent=r.months.length;$('aMin').textContent=lakh(r.min);
+  $('aRows').innerHTML=r.months.map(m=>`<tr><td>${esc(mLabel(m.k))}${m.pts<4?' <span class="note">(adhoora)</span>':''}</td><td class="n">${esc(inr(m.abb))}</td><td class="n">${esc(inr(m.cr))}</td></tr>`).join('');
+}
+function renderS(){
+  const on=sLines.filter(x=>x.on),cnt=t=>on.filter(x=>x.t===t).length;
+  $('sIn').textContent=cnt('in');$('sOutw').textContent=cnt('out');$('sChg').textContent=cnt('chg');$('sEmi').textContent=cnt('emi');
+  const f=$('flt').value,names={in:'Inward bounce',out:'Outward return',chg:'Return charge',emi:'EMI / NACH'};
+  const list=sLines.map((x,i)=>[x,i]).filter(([x])=>!f||x.t===f);
+  $('sRows').innerHTML=list.length?list.map(([x,i])=>`<tr><td><input type="checkbox" data-i="${i}" ${x.on?'checked':''} style="width:22px;min-height:22px" aria-label="Count this line"></td><td><span class="tag ${x.t}">${names[x.t]}</span></td><td style="white-space:nowrap">${esc(x.d)}</td><td>${esc(x.l)}</td></tr>`).join(''):'<tr><td colspan="4">No matching lines.</td></tr>';
+}
+$('sRows').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){sLines[i].on=e.target.checked;renderS();applyStmt()}});
+function salAvg(){const sc=(abbRes&&abbRes.salCr||[]).slice(-3);return sc.length?sc.reduce((a,x)=>a+x.v,0)/sc.length:0}
+function applyStmt(){$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;
+  if(abbRes){$('abb').value=Math.round(abbRes.abb);$('turn').value=Math.round(abbRes.turn);if(mode==='sal'&&!(slips||[]).length&&salAvg())$('sal').value=Math.round(salAvg())}
+  $('bnc').dispatchEvent(new Event('input'))}
+window._stReady=true;
+$('flt').onchange=renderS;
+async function runFile(){
+  const file=$('pdf').files[0];if(!file)return;$('sOut').hidden=true;
+  try{let lines;
+    if(/\.pdf$/i.test(file.name)){if(!window.pdfjsLib)throw new Error('PDF reader did not load. Check internet and reload.');lines=await readPdf(file,$('pw').value)}
+    else lines=(await file.text()).split(/\r?\n/);
+    if(lines.join('').replace(/\s/g,'').length<200){$('sMsg').textContent='No text found. This looks like a scanned PDF; ask the customer for the net-banking PDF.';return}
+    sLines=classify(lines);abbRes=parseBalances(lines);renderAbb();applyStmt();$('sMsg').textContent=file.name+': '+lines.length+' lines read, '+sLines.length+' flagged.';$('sOut').hidden=false;renderS();
+  }catch(e){$('sMsg').textContent=e&&e.name==='PasswordException'?'This PDF is password protected. Enter the password above and choose the file again.':'Could not read file: '+(e&&e.message||e)}
+}
+$('pdf').onchange=runFile;$('pw').addEventListener('change',()=>{if($('pdf').files[0])runFile()});
+$('useAbb').onclick=()=>{if(!abbRes)return;$('abb').value=Math.round(abbRes.abb);$('turn').value=Math.round(abbRes.turn);$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;['abb','turn','bnc'].forEach(id=>$(id).dispatchEvent(new Event('input')));if(mode==='sal')setMode('bus');show('elig');$('abb').scrollIntoView({block:'center'})};
+$('useB').onclick=()=>{$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;$('bnc').dispatchEvent(new Event('input'));show('elig')};
+
+/* ITR auto-fill */
+const ITR_RULES=[
+  ['np','Net profit',/net\s*profit|profit\s*(before|after)\s*tax|net\s*income\s*from\s*business|profits?\s*and\s*gains?\s*(of|from)\s*business|presumptive\s*income|income\s*u\/s\s*44\s*A[DE]/i,/loss\s*brought|previous\s*year\s*loss/i],
+  ['dep','Depreciation',/depreciation/i,/written\s*down|rate|block\s*of/i],
+  ['intr','Interest paid',/interest\s*(paid|expense|on\s*(term\s*)?loans?|to\s*(bank|partners)|on\s*borrow)|finance\s*cost|bank\s*interest/i,/interest\s*(received|income|on\s*(fd|deposit|saving|refund))|u\/s\s*234|80TTA/i],
+  ['rem','Remuneration',/remuneration|salary\s*to\s*partners|partners'?\s*salary|director'?s?\s*remuneration/i,/u\/s\s*40/i]
+];
+const RX_TOT=/gross\s*total\s*income|total\s*income/i;
+const amtIn=l=>{const s=l.replace(/\b(19|20)\d\d\s*-\s*\d{2,4}\b/g,' ').replace(/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b/g,' ');
+  const m=s.match(/-?\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|-?\d{3,10}(?:\.\d{1,2})?/g);if(!m)return null;
+  const v=m.map(x=>parseFloat(x.replace(/,/g,''))).filter(x=>Math.abs(x)>=100&&Math.abs(x)<1e10);return v.length?v[v.length-1]:null};
+function parseItr(lines){
+  const found={};const seen=(k)=>found[k];
+  for(let i=0;i<lines.length;i++){const l=lines[i];
+    for(const [k,name,rx,bad] of ITR_RULES){if(seen(k)||!rx.test(l)||bad.test(l))continue;
+      let v=amtIn(l),src=l;if(v==null&&lines[i+1]){v=amtIn(lines[i+1]);src=l+' → '+lines[i+1]}
+      if(v!=null)found[k]={name,v,src}}}
+  if(!found.np){for(let i=0;i<lines.length;i++){if(RX_TOT.test(lines[i])){const v=amtIn(lines[i])??amtIn(lines[i+1]||'');if(v!=null){found.np={name:'Total income (net profit nahi mila)',v,src:lines[i]};break}}}}
+  const ay=(lines.join(' ').match(/assessment\s*year\s*:?\s*(20\d\d\s*-\s*\d{2,4})|A\.?\s*Y\.?\s*:?\s*(20\d\d\s*-\s*\d{2,4})/i)||[]);
+  return {found,ay:(ay[1]||ay[2]||'').replace(/\s/g,'')};
+}
+const itrSlots=[null,null,null];
+const IK=['np','dep','intr','rem'];
+const AYS=(()=>{const d=new Date(),y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return [0,1,2].map(i=>(y-i)+'-'+String((y-i+1)%100).padStart(2,'0'))})();
+const SLOTN=['Saal 1 · latest','Saal 2 · pichhla','Saal 3 · usse pehle'];
+$('itrSlots').innerHTML=AYS.map((ay,i)=>`<div class="slot" id="slot${i}"><div class="hd"><b>${SLOTN[i]} (AY ${ay})</b><button type="button" class="ghost x" data-clr="${i}" hidden>Hatao</button></div><input type="file" id="itrF${i}" accept=".pdf,.txt" aria-label="ITR AY ${ay}"><div class="st" id="itrS${i}">${i===2?'Optional':'ITR / computation / P&amp;L PDF chunein'}</div></div>`).join('');
+function applyItr(){
+  const ys=[2,1,0].map(i=>itrSlots[i]).filter(y=>y&&Object.keys(y.found).length);
+  if(!ys.length){$('itrFound').innerHTML='';return}
+  const b=$('itrBasis').value,v=k=>y=>y.found[k]?y.found[k].v:0,cash=y=>IK.reduce((s,k)=>s+v(k)(y),0);
+  const avg=(arr,k)=>arr.reduce((s,y)=>s+v(k)(y),0)/arr.length;
+  const latest=ys[ys.length-1],l2=ys.slice(-2),l3=ys.slice(-3);
+  let pick;
+  if(b==='latest')pick=k=>v(k)(latest);
+  else if(b==='avg3')pick=k=>avg(l3,k);
+  else if(b==='low'){const useLatest=cash(latest)<=l2.reduce((s,y)=>s+cash(y),0)/l2.length;pick=k=>useLatest?v(k)(latest):avg(l2,k)}
+  else pick=k=>avg(l2,k);
+  IK.forEach(k=>$(k).value=Math.round(pick(k)));$('np').dispatchEvent(new Event('input'));
+  const names={np:'Net profit',dep:'Depreciation',intr:'Interest paid',rem:'Remuneration'};
+  const cols=ys.map(y=>`<th style="text-align:right">AY ${esc(y.ay||y.slotAy)}</th>`).join('');
+  const tr=k=>`<tr><td>${names[k]}</td>${ys.map(y=>`<td class="n">${y.found[k]?esc(inr(y.found[k].v)):'—'}</td>`).join('')}<td class="n"><b>${esc(inr(pick(k)))}</b></td></tr>`;
+  const tot=`<tr><td><b>Cash income</b></td>${ys.map(y=>`<td class="n"><b>${esc(inr(cash(y)))}</b></td>`).join('')}<td class="n"><b>${esc(inr(IK.reduce((s,k)=>s+pick(k),0)))}</b></td></tr>`;
+  const gr=ys.length>1?`<tr><td>Growth</td>${ys.map((y,i)=>{if(!i)return '<td class="n">—</td>';const a=cash(ys[i-1]);if(a<=0)return '<td class="n">—</td>';const ch=(cash(y)-a)/a*100;return `<td class="n ${ch<0?'down':'up'}">${ch>=0?'+':''}${ch.toFixed(0)}%</td>`}).join('')}<td></td></tr>`:'';
+  let warn='';
+  if(ys.length>1){const a=cash(ys[ys.length-2]),c=cash(latest);if(a>0&&(c-a)/a<=-0.2)warn=`<div class="note" style="color:var(--bad)">Latest saal income ${Math.abs((c-a)/a*100).toFixed(0)}% giri hai — bank kam wala figure lega. "Latest aur 2-saal average mein jo kam ho" chunein.</div>`}
+  const fallback=ys.some(y=>y.found.np&&/Total income/.test(y.found.np.name))?'<div class="note">Kisi saal mein net profit nahi mila, wahan Gross Total Income liya hai.</div>':'';
+  $('itrFound').innerHTML=`<h3 style="font-size:16px;margin:14px 0 6px">Saal-wise comparison</h3><div class="scroll"><table><thead><tr><th></th>${cols}<th style="text-align:right">Liya gaya</th></tr></thead><tbody>${IK.map(tr).join('')}${tot}${gr}</tbody></table></div>${warn}${fallback}`;
+}
+function slotStatus(i){const r=itrSlots[i],st=$('itrS'+i),box=$('slot'+i);box.classList.remove('done');
+  if(!r){st.textContent=i===2?'Optional':'ITR / computation / P&L PDF chunein';document.querySelector(`[data-clr="${i}"]`).hidden=true;return}
+  const ks=Object.keys(r.found),mism=r.ay&&r.ay!==AYS[i]?` · Dhyan dein: ye file AY ${r.ay} ki hai`:'';
+  st.innerHTML=ks.length?`<span class="up">✓</span> ${esc(r.file||'')}${r.ay?' · AY '+esc(r.ay):''}${esc(mism)}<br>`+IK.filter(k=>r.found[k]).map(k=>`${esc(r.found[k].name)}: <b>${esc(inr(r.found[k].v))}</b>`).join(' · '):'Koi figure nahi mila. Figures haath se bharein.';
+  if(ks.length)box.classList.add('done');document.querySelector(`[data-clr="${i}"]`).hidden=false}
+async function runSlot(i){
+  const f=$('itrF'+i).files[0],st=$('itrS'+i),box=$('slot'+i);if(!f)return;
+  box.classList.remove('done');st.textContent='Padh raha hoon…';
+  try{let lines;
+    if(/\.pdf$/i.test(f.name)){if(!window.pdfjsLib)throw new Error('PDF reader did not load. Check internet and reload.');lines=await readPdf(f,$('itrPw').value,st)}
+    else lines=(await f.text()).split(/\r?\n/);
+    if(lines.join('').replace(/\s/g,'').length<100){itrSlots[i]=null;st.textContent='Text nahi mila (scan lagta hai). Portal wala PDF ya CA computation dein.';applyItr();return}
+    const r=parseItr(lines);r.slotAy=AYS[i];r.file=f.name;itrSlots[i]=r;slotStatus(i);
+  }catch(e){itrSlots[i]=null;st.textContent=e&&e.name==='PasswordException'?'Password laga hai. Upar password daal kar file dobara chunein (ITR-V: PAN small letters + DOB, jaise abcde1234f01011990).':'File nahi padh paya: '+(e&&e.message||e)}
+  document.querySelector(`[data-clr="${i}"]`).hidden=false;applyItr();
+}
+[0,1,2].forEach(i=>$('itrF'+i).onchange=()=>runSlot(i));
+$('itrSlots').addEventListener('click',e=>{const i=e.target.dataset.clr;if(i!=null){itrSlots[i]=null;$('itrF'+i).value='';$('itrS'+i).textContent='ITR / computation / P&L PDF chunein';$('slot'+i).classList.remove('done');e.target.hidden=true;applyItr()}});
+$('itrPw').addEventListener('change',()=>[0,1,2].forEach(i=>{if($('itrF'+i).files[0])runSlot(i)}));
+$('itrBasis').onchange=()=>{try{localStorage.setItem('ac_basis',$('itrBasis').value)}catch(e){}applyItr()};
+try{const sb=localStorage.getItem('ac_basis');if(sb)$('itrBasis').value=sb}catch(e){}
+
+/* salary slips */
+var slips=[];
+function parseSlip(lines){
+  const get=rx=>{for(let i=0;i<lines.length;i++)if(rx.test(lines[i])){const v=amtIn(lines[i].split(rx).pop()||'')??amtIn(lines[i+1]||'');if(v!=null&&v>0)return v}return 0};
+  const net=get(/net\s*(pay(able)?|salary|amount(\s*payable)?|take\s*home)|take\s*home|amount\s*(credited|payable)/i);
+  const gross=get(/gross\s*(earnings?|salary|pay|total)|total\s*(earnings?|gross)/i);
+  const ded=get(/total\s*deductions?/i);
+  const t=lines.join(' ');const mm=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,'\-\/]*(20\d\d|\d\d)\b/i);
+  const k=mm?((+mm[2]<100?2000+ +mm[2]:+mm[2])+'-'+String(MON3[mm[1].toLowerCase().slice(0,3)]+1).padStart(2,'0')):'';
+  const emp=(lines.find(l=>/(pvt|private|ltd|limited|llp|india|technologies|services|bank|corporation|government|govt)/i.test(l)&&l.length<70)||'').trim();
+  return {net:net||(gross&&ded?gross-ded:0),gross,ded,k,emp};
+}
+function renderSlips(){
+  if(!slips.length){$('slipOut').innerHTML='';return}
+  const ss=[...slips].sort((a,b)=>(a.k||'').localeCompare(b.k||''));const nets=ss.map(x=>x.net).filter(Boolean);
+  $('slipOut').innerHTML=`<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Month</th><th style="text-align:right">Gross</th><th style="text-align:right">Deductions</th><th style="text-align:right">Net</th></tr></thead><tbody>${ss.map(x=>`<tr><td>${esc(x.k?mLabel(x.k):x.file)}</td><td class="n">${x.gross?esc(inr(x.gross)):'—'}</td><td class="n">${x.ded?esc(inr(x.ded)):'—'}</td><td class="n"><b>${x.net?esc(inr(x.net)):'nahi mila'}</b></td></tr>`).join('')}</tbody></table></div>`+(ss[0].emp?`<p class="note">Employer: ${esc(ss[0].emp)}</p>`:'')+(nets.length>1&&Math.max(...nets)/Math.min(...nets)>1.2?'<p class="note" style="color:var(--warn)">Net salary mahine-mahine 20% se zyada badal rahi hai (incentive/variable). Bank kam wala ya average lega.</p>':'');
+}
+async function runSlips(){
+  const fs=[...$('slipF').files];if(!fs.length)return;const msg=$('slipMsg');slips=[];const bad=[];
+  for(const f of fs){try{const lines=/\.pdf$/i.test(f.name)?(window.pdfjsLib?await readPdf(f,$('slipPw').value,msg):(()=>{throw new Error('PDF reader load nahi hua')})()):(await f.text()).split(/\r?\n/);
+      if(lines.join('').replace(/\s/g,'').length<50){bad.push(f.name+' (scan)');continue}const r=parseSlip(lines);r.file=f.name;slips.push(r)}
+    catch(e){bad.push(f.name+(e&&e.name==='PasswordException'?' (password)':''))}}
+  const nets=slips.map(x=>x.net).filter(Boolean);
+  if(nets.length){$('sal').value=Math.round(nets.reduce((a,b)=>a+b,0)/nets.length);$('sal').dispatchEvent(new Event('input'))}
+  msg.textContent=(nets.length?`${slips.length} slip padhi · average net salary ${inr(nets.reduce((a,b)=>a+b,0)/nets.length)} bhar di.`:'Net salary pehchani nahi gayi — haath se bharein.')+(bad.length?' Nahi padh paye: '+bad.join(', ')+'.':'');
+  renderSlips();
+}
+$('slipF').onchange=runSlips;$('slipPw').addEventListener('change',()=>{if($('slipF').files.length)runSlips()});
+/* co-applicant documents */
+var coDocs={slips:[],itr:[],st:null};
+async function coRead(f,msg){if(/\.pdf$/i.test(f.name)){if(!window.pdfjsLib)throw new Error('PDF reader load nahi hua');return await readPdf(f,$('coPw').value,msg)}return (await f.text()).split(/\r?\n/)}
+const coErr=(f,e)=>f.name+(e&&e.name==='PasswordException'?' (password)':'');
+$('coSlipF').onchange=async()=>{const msg=$('coSlipMsg'),out=[],bad=[];for(const f of $('coSlipF').files){try{const l=await coRead(f,msg);const r=parseSlip(l);r.file=f.name;out.push(r)}catch(e){bad.push(coErr(f,e))}}
+  coDocs.slips=out;const n=out.map(x=>x.net).filter(Boolean);if(n.length){$('coSal').value=Math.round(n.reduce((a,b)=>a+b,0)/n.length);$('coSal').dispatchEvent(new Event('input'))}
+  msg.textContent=(n.length?`${out.length} slip · net ${out.map(x=>(x.k?mLabel(x.k)+' ':'')+inr(x.net)).join(', ')} · average bhar diya.`:'Net salary nahi mili — haath se bharein.')+(bad.length?' Nahi padh paye: '+bad.join(', '):'')};
+$('coItrF').onchange=async()=>{const msg=$('coItrMsg'),out=[],bad=[];for(const f of $('coItrF').files){try{const l=await coRead(f,msg);const r=parseItr(l);r.file=f.name;if(Object.keys(r.found).length)out.push(r);else bad.push(f.name)}catch(e){bad.push(coErr(f,e))}}
+  out.sort((a,b)=>(a.ay||'').localeCompare(b.ay||''));coDocs.itr=out;const cash=y=>IK.reduce((s,k)=>s+(y.found[k]?y.found[k].v:0),0);
+  const use=out.slice(-2);if(use.length){$('coItr').value=Math.round(use.reduce((s,y)=>s+cash(y),0)/use.length);$('coItr').dispatchEvent(new Event('input'))}
+  msg.textContent=(out.length?out.map(y=>(y.ay?'AY '+y.ay:y.file)+': '+inr(cash(y))).join(' · ')+(use.length>1?' → last 2 saal ka average bhara.':' → bhar diya.'):'Figures pehchane nahi gaye — haath se bharein.')+(bad.length?' Nahi padh paye: '+bad.join(', '):'')};
+$('coStF').onchange=async()=>{const f=$('coStF').files[0],msg=$('coStMsg');if(!f)return;
+  try{const l=await coRead(f,msg);const cl=classify(l),b=parseBalances(l);const sc=(b&&b.salCr||[]).slice(-3);
+    const st={inb:cl.filter(x=>x.t==='in').length,outb:cl.filter(x=>x.t==='out').length,abb:b?Math.round(b.abb):0,salAvg:sc.length?Math.round(sc.reduce((a,x)=>a+x.v,0)/sc.length):0};coDocs.st=st;
+    if($('coType').value==='bus'&&st.abb)$('coAbb').value=st.abb;if($('coType').value==='sal'&&!$('coSal').value&&st.salAvg)$('coSal').value=st.salAvg;
+    msg.textContent=`Inward bounces: ${st.inb} · outward: ${st.outb}`+($('coType').value==='sal'?(st.salAvg?` · salary credit avg ${inr(st.salAvg)}`:' · salary credit nahi mila'):(st.abb?` · ABB ${inr(st.abb)}`:''));
+    $('coObl').dispatchEvent(new Event('input'))}
+  catch(e){msg.textContent=e&&e.name==='PasswordException'?'Password laga hai — upar daal kar file dobara chunein.':'File nahi padh paya: '+(e&&e.message||e)}};
+/* GST auto-fill */
+var gstGap='',gstRows=[];
+const MONS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const firstAmt=s=>{const m=s.replace(/\b(19|20)\d\d\s*-\s*\d{2,4}\b/g,' ').match(/\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+\.\d{2}|\d{3,12}/g);return m?parseFloat(m[0].replace(/,/g,'')):null};
+function rowAmt(lines,rx){for(let i=0;i<lines.length;i++){if(rx.test(lines[i])){const after=lines[i].split(rx).pop();for(const s of [after,lines[i+1]||'',lines[i+2]||'']){const v=firstAmt(s.replace(/\(.*?\)/g,' '));if(v!=null)return v}return 0}}return null}
+function parseGst(lines){
+  const all=lines.join(' ');
+  const mon=(all.match(/(?:period|month)\s*:?\s*(january|february|march|april|may|june|july|august|september|october|november|december)/i)||all.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/i)||[])[1]||'';
+  const fy=(all.match(/(?:year|F\.?Y\.?)\s*:?\s*(20\d\d\s*-\s*\d{2,4})/i)||[])[1]||'';
+  const gstin=(all.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b/)||[])[0]||'';
+  const a=rowAmt(lines,/\(a\)\s*Outward\s*taxable\s*supplies\s*\(\s*other\s*than\s*zero/i);
+  const b=rowAmt(lines,/\(b\)\s*Outward\s*taxable\s*supplies\s*\(\s*zero\s*rated/i);
+  const c=rowAmt(lines,/\(c\)\s*Other\s*outward\s*supplies/i);
+  if(a==null)return null;
+  const mi=MONS.indexOf(mon.toLowerCase()),y=parseInt(fy)||0;
+  return {mon:mon?mon[0].toUpperCase()+mon.slice(1).toLowerCase():'?',fy:fy.replace(/\s/g,''),gstin,t:(a||0)+(b||0)+(c||0),key:y&&mi>=0?(mi<3?y+1:y)*12+mi:0};
+}
+async function runGst(){
+  const fs=[...$('gstF').files];if(!fs.length)return;const msg=$('gstMsg');const got=[],bad=[];
+  if(!window.pdfjsLib){msg.textContent='PDF reader did not load. Check internet and reload.';return}
+  for(const f of fs){try{const lines=/\.pdf$/i.test(f.name)?await readPdf(f,'',msg):(await f.text()).split(/\r?\n/);const r=parseGst(lines);r?got.push(r):bad.push(f.name)}catch(e){bad.push(f.name)}}
+  const uniq=[...new Map(got.map(r=>[r.key||Math.random(),r])).values()].sort((x,y)=>x.key-y.key);
+  const last12=uniq.slice(-12),tot=last12.reduce((s,r)=>s+r.t,0);gstRows=last12;
+  gstGap='';const ks=last12.map(r=>r.key).filter(Boolean);
+  if(ks.length>1){const miss=[];for(let k=ks[0];k<=ks[ks.length-1];k++)if(!ks.includes(k))miss.push(MONS[k%12].slice(0,3));if(miss.length)gstGap='GSTR-3B nahi mila in mahino ka: '+miss.join(', ')+'. Ye file karwa kar upload karein.'}
+  if(last12.length&&last12.length<12&&!gstGap)gstGap='Sirf '+last12.length+' mahine ke GSTR-3B mile; turnover 12 mahine ke hisaab se badha kar nahi joda gaya.';
+  if(last12.length){$('gstT').value=Math.round(tot);$('gstT').dispatchEvent(new Event('input'))}
+  msg.textContent=`${got.length} GSTR-3B padhe`+(bad.length?`, ${bad.length} nahi padh paye (${bad.join(', ')})`:'')+(last12.length?`. Total ${inr(tot)}, monthly average ${inr(tot/last12.length)}.`:'.');
+  renderGstOut();
+}
+function renderGstOut(){$('gstOut').innerHTML=gstRows.length?`<div class="scroll"><table><thead><tr><th>Month</th><th>FY</th><th style="text-align:right">Turnover</th></tr></thead><tbody>${gstRows.map(r=>`<tr><td>${esc(r.mon)}</td><td>${esc(r.fy)}</td><td class="n">${esc(inr(r.t))}</td></tr>`).join('')}</tbody></table></div>`+(gstRows[0].gstin?`<p class="note">GSTIN ${esc(gstRows[0].gstin)}</p>`:''):'';}
+$('gstF').onchange=runGst;
+
+
+/* Excel export */
+let pendingReport=null,dl=null;
+(async()=>{await new Promise(r=>setTimeout(r));try{dl=window.claude&&await window.claude.use('downloads')}catch(e){dl=null}
+  const CP=(()=>{try{return (window.parent&&window.parent.Capacitor||window.Capacitor||{}).Plugins}catch(e){return null}})();
+  if(!window.claude&&CP&&CP.Filesystem&&CP.Share)dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});const w=await CP.Filesystem.writeFile({path:filename,data:b64,directory:'CACHE'});await CP.Share.share({title:filename,url:w.uri,dialogTitle:'File bhejein / save karein'});return {status:'saved'}}};
+  else if(!window.claude)dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return {status:'saved'}}};if(dl)$('xlBtn').hidden=false;else{$('eMsg').textContent='Excel download is view mein nahi chalta; artifact ko claude.ai par kholein.'}renderC()})();
+const visLabel=i=>{const l=document.querySelector(`label[for="${i.id}"]`);return l?l.textContent:i.id};
+function buildReport(){
+  const name=$('custName').value.trim()||'Customer',L=last||{},sh=[];
+  const sum=[['Atharva Finvisor — Eligibility Report'],[],['Customer',name],['Date',today()],['Customer type',mode==='sal'?'Salaried':'Self-employed / Business'],['Co-applicant',$('coType').value==='none'?'—':($('coName').value||'')+' ('+($('coType').value==='sal'?'salaried':'business')+')'],['Product',({pl:'PL',bl:'BL',hl:'Home loan',lap:'LAP'})[prod]+(ptyp==='od'?' · OD / DOD':' · TL')+(prod==='hl'||prod==='lap'?(txn==='bt'?' · BT':' · Fresh'):'')],['Result',L.label||''],['Eligible loan (₹)',Math.round(L.amt||0)],['EMI (₹)',Math.round(L.emi||0)],['Tenure (months)',L.n||''],['ROI (% p.a.)',L.roi||''],['CIBIL score',L.cib||''],['Inward bounces (6 months)',L.bnc??''],[]];
+  const pr=[...document.querySelectorAll('#rprog > div')];
+  if(mode!=='sal'&&pr.length){sum.push(['Program','Eligible loan','Detail']);pr.forEach(d=>sum.push([d.querySelector('strong').firstChild.textContent+(d.classList.contains('best')?' (Best fit)':''),d.querySelector('b').textContent,d.querySelector('span').textContent]));sum.push([])}
+  {const rr=[...document.querySelectorAll('#rrows > div')];if(rr.length){sum.push(['Calculation']);rr.forEach(d=>sum.push([d.children[0].textContent,d.children[1].textContent]));sum.push([])}}
+  if(L.lenders&&L.lenders.length){sum.push(['Fit lenders']);L.lenders.forEach(x=>sum.push(['',x]));sum.push([])}
+  sum.push(['Checks']);document.querySelectorAll('#rchk div').forEach(d=>sum.push([d.className==='ok'?'OK':d.className==='bad'?'Problem':'Dhyan dein',d.textContent]));
+  sh.push({name:'Summary',rows:sum,w:[30,22,60]});
+  const inp=[['Field','Value']];fields.filter(i=>!i.closest('[hidden]')).forEach(i=>inp.push([visLabel(i),isFinite(+i.value)&&i.value!==''?+i.value:i.value]));
+  sh.push({name:'Inputs',rows:inp,w:[42,18]});
+  if(loans.length){const r=[['Bank / NBFC','Type','Loan amount','Sanction','MOB','EMI','POS / balance','Status','Bounce months (last 12)']];loans.forEach(l=>r.push([l.bank,l.type,lnum(l.amt)||'',l.sd||'',l.mob!==''&&l.mob!=null?lnum(l.mob):(l.sd?mob(l.sd):''),lEmi(l),lnum(l.pos)||'',l.st,(l.bm||[]).filter(k=>last12M.includes(k)).sort().map(mLabel).join(', ')]));r.push([]);r.push(['Total EMI (chalu)','','','','',loans.filter(l=>l.st==='Chalu rahega').reduce((s,l)=>s+lEmi(l),0),loans.reduce((s,l)=>s+lnum(l.pos),0)]);sh.push({name:'Existing loans',rows:r,w:[20,14,14,10,6,12,14,14,30]})}
+  const ys=[2,1,0].map(i=>itrSlots[i]).filter(y=>y&&Object.keys(y.found).length);
+  if(mode!=='sal'&&ys.length){const nm={np:'Net profit',dep:'Depreciation',intr:'Interest paid',rem:'Remuneration'};const r=[['Item',...ys.map(y=>'AY '+(y.ay||y.slotAy))]];IK.forEach(k=>r.push([nm[k],...ys.map(y=>y.found[k]?y.found[k].v:0)]));r.push(['Cash income',...ys.map(y=>IK.reduce((s,k)=>s+(y.found[k]?y.found[k].v:0),0))]);r.push([]);r.push(['Basis used',$('itrBasis').selectedOptions[0].textContent]);sh.push({name:'ITR',rows:r,w:[22,16,16,16]})}
+  if(mode!=='sal'&&gstRows.length){const r=[['Month','FY','Turnover (₹)']];gstRows.forEach(g=>r.push([g.mon,g.fy,Math.round(g.t)]));r.push(['Total','',Math.round(gstRows.reduce((s,g)=>s+g.t,0))]);if(gstRows[0].gstin)r.push(['GSTIN',gstRows[0].gstin]);sh.push({name:'GST',rows:r,w:[14,10,16]})}
+  if(last&&last.od){const r=[['Saal','Limit shuru','Limit end','Interest / mahina']];last.od.sched.forEach(x=>r.push([x.y,Math.round(x.a),Math.round(x.b),Math.round(x.int)]));sh.push({name:'OD schedule',rows:r,w:[8,16,16,18]})}
+  if(mode==='sal'&&((slips||[]).length||(abbRes&&abbRes.salCr&&abbRes.salCr.length))){const r=[['Salary slips'],['Month','Gross','Deductions','Net']];(slips||[]).forEach(x=>r.push([x.k?mLabel(x.k):x.file,x.gross||'',x.ded||'',x.net||'']));r.push([]);r.push(['Bank mein salary credit']);((abbRes&&abbRes.salCr)||[]).forEach(x=>r.push([mLabel(x.k),Math.round(x.v)]));sh.push({name:'Salary',rows:r,w:[18,14,14,14]})}
+  if(abbRes&&mode!=='sal'){const r=[['Month','ABB (₹)','Credits (₹)']];abbRes.months.forEach(m=>r.push([mLabel(m.k),Math.round(m.abb),Math.round(m.cr)]));r.push([]);r.push(['ABB (last 6 months)',Math.round(abbRes.abb)]);r.push(['Credit turnover / year',Math.round(abbRes.turn)]);sh.push({name:'Banking',rows:r,w:[24,16,16]})}
+  const bl=sLines.filter(x=>x.on&&x.t!=='emi');
+  if(bl.length){const nm={in:'Inward bounce',out:'Outward return',chg:'Return charge'};const r=[['Type','Date','Entry']];bl.forEach(x=>r.push([nm[x.t],x.d,x.l]));sh.push({name:'Bounces',rows:r,w:[16,12,90]})}
+  return {name,date:today(),sheets:sh};
+}
+function caseReport(c){
+  const rep=c.report?JSON.parse(JSON.stringify(c.report)):{name:c.name,date:today(),sheets:[]};rep.name=c.name||rep.name;
+  rep.sheets=rep.sheets.filter(x=>x.name!=='Case');
+  rep.sheets.unshift({name:'Case',rows:[['Customer',c.name],['Product',c.prod],['Bank / NBFC',c.bank],['Loan amount (₹)',c.amt||''],['CIBIL',c.cib||''],['Login date',c.date],['Team leader',c.tl],['Telecaller / sub-DSA',c.by],['Status',c.st],['Remarks',c.rem]],w:[24,40]});
+  return rep;
+}
+const loadXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Excel library load nahi hui'));document.head.appendChild(sc)});
+async function saveXlsx(rep,msg){
+  if(!dl){msg.textContent='Excel download is view mein nahi chalta.';return}
+  try{msg.textContent='Excel bana raha hoon…';await loadXlsx();
+    const wb=XLSX.utils.book_new();rep.sheets.forEach(sh=>{const ws=XLSX.utils.aoa_to_sheet(sh.rows);ws['!cols']=(sh.w||[]).map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,sh.name)});
+    const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    const fn=(rep.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Customer')+(rep.name==='Atharva all customers'?' ':' Eligibility ')+rep.date+'.xlsx';
+    await dl.save({filename:fn,data:new Blob([buf])});msg.textContent=fn+' download ho gayi.';
+  }catch(e){const c=e&&e.code;msg.textContent=c==='declined'?'Download cancel kiya.':c==='rate_limited'?'Ek download pehle se chal raha hai, thodi der mein dobara try karein.':c==='host_unavailable'?'Is app mein file save nahi hoti. Browser ya computer par kholein.':'Download nahi ho paya: '+(e&&(e.message||c)||e)}
+}
+$('xlBtn').onclick=()=>saveXlsx(buildReport(),$('eMsg'));
+
+
+/* customer files */
+const KEEP=['foir','dscr','gstp','abbx','turnp','roi','ten','ltvp','odUse','odIo'];
+let cfiles=store.get('ac_files',[]),curId=store.get('ac_cur',null),cfTimer=null;
+function snap(){return {name:$('custName').value.trim(),mode,prod,txn,ptype:$('ptype').value,co:$('coType').value,basis:$('itrBasis').value,
+  ptyp,f:Object.fromEntries(fields.map(i=>[i.id,i.value])),loans,slips,coDocs,itr:itrSlots,gst:gstRows,gstGap,sl:sLines,abb:abbRes}}
+function cfRender(){const l=[...cfiles].sort((a,b)=>b.t-a.t);
+  $('cfList').innerHTML='<option value="">'+(l.length?'— Saved customers ('+l.length+') —':'Abhi koi saved customer nahi')+'</option>'+l.map(c=>`<option value="${c.id}" ${c.id===curId?'selected':''}>${esc(c.name)} · ${esc(c.prodL||'')} · ${esc(new Date(c.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'}))}</option>`).join('');}
+function cfSave(quiet){const d=snap();if(!d.name){if(!quiet){$('cfMsg').textContent='Pehle customer ka naam daalein.';$('custName').focus()}return}
+  const prodL=({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod]+(ptyp==='od'?' OD':'')+(last&&last.amt?' '+lakh(last.amt):'');
+  let c=cfiles.find(x=>x.id===curId);if(!c){c={id:Date.now()};cfiles.push(c);curId=c.id;store.set('ac_cur',curId)}
+  Object.assign(c,{name:d.name,t:Date.now(),prodL,d,sum:last?{label:last.label,amt:last.amt,emi:last.emi,cib:last.cib,bnc:last.bnc,n:last.n,roi:last.roi,lenders:last.lenders||[]}:null});
+  try{localStorage.setItem('ac_files',JSON.stringify(cfiles));$('cfMsg').textContent=(quiet?'Auto-saved ':'Saved ')+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+' · '+d.name}catch(e){$('cfMsg').textContent='Save nahi hua: phone ki storage bhari hai. Purane customers delete karein.'}
+  cfRender()}
+function cfApply(d){
+  $('custName').value=d.name||'';ptyp=d.ptyp||(d.prod==='od'?'od':'tl');prod=normP(d.prod,d.mode);$('ptyp').value=ptyp;store.set('ac_ptyp',ptyp);txn=d.txn||'fresh';$('txn').value=txn;$('ptype').value=d.ptype||'res';$('coType').value=d.co||'none';$('itrBasis').value=d.basis||'avg2';
+  store.set('ac_prod',prod);store.set('ac_txn',txn);store.set('ac_ptype',$('ptype').value);store.set('ac_co',$('coType').value);
+  loans=d.loans||[];store.set('ac_loans',loans);renderLoans();
+  [0,1,2].forEach(i=>{itrSlots[i]=(d.itr||[])[i]||null;$('itrF'+i).value='';slotStatus(i)});applyItr();
+  gstRows=d.gst||[];gstGap=d.gstGap||'';renderGstOut();$('gstF').value='';$('gstMsg').textContent=gstRows.length?gstRows.length+' mahine ke GSTR-3B (saved).':'Pichhle 12 mahine ke GSTR-3B chunein. Turnover khud jud jayega.';
+  coDocs=d.coDocs||{slips:[],itr:[],st:null};['coSlipF','coItrF','coStF'].forEach(id=>$(id).value='');$('coSlipMsg').textContent=coDocs.slips.length?coDocs.slips.length+' slip (saved)':'';$('coItrMsg').textContent=coDocs.itr.length?coDocs.itr.length+' ITR (saved)':'';$('coStMsg').textContent=coDocs.st?'Inward bounces: '+coDocs.st.inb+' (saved)':'';
+  slips=d.slips||[];$('slipF').value='';$('slipMsg').textContent=slips.length?slips.length+' salary slip (saved).':'';renderSlips();
+  sLines=d.sl||[];abbRes=d.abb||null;$('pdf').value='';$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
+  $('cibF').value='';$('cibMsg').textContent='Upload karne par neeche ki loan list badal jayegi.';
+  fields.forEach(i=>{if(d.f&&d.f[i.id]!=null)i.value=d.f[i.id]});store.set('ac_inputs',Object.fromEntries(fields.map(i=>[i.id,i.value])));
+  applyVis();setMode(d.mode||'sal');}
+$('cfList').onchange=()=>{const c=cfiles.find(x=>x.id===+$('cfList').value);if(!c)return;if(curId&&curId!==c.id)cfSave(true);curId=c.id;store.set('ac_cur',curId);cfApply(c.d);$('cfMsg').textContent=c.name+' khul gaya.';cfRender()};
+$('cfSave').onclick=()=>cfSave(false);
+let newArm=false;
+$('cfNew').onclick=e=>{if(curId)cfSave(true);else if($('custName').value.trim()&&!newArm){newArm=true;e.target.textContent='Bina save kiye? Dobara dabayein';setTimeout(()=>{newArm=false;e.target.textContent='Naya customer'},4000);return}
+  newArm=false;e.target.textContent='Naya customer';curId=null;store.set('ac_cur',null);
+  const f={};fields.forEach(i=>f[i.id]=KEEP.includes(i.id)?i.value:'');f.obl='0';f.coObl='0';f.btBnc='0';f.bnc='0';
+  cfApply({name:'',mode,prod,ptyp,txn:'fresh',ptype:'res',co:'none',basis:$('itrBasis').value,f,loans:[],itr:[],gst:[],gstGap:'',sl:[],abb:null});
+  $('cfMsg').textContent='Naya customer — naam daal kar shuru karein.';cfRender();$('custName').focus()};
+let delArm=false;
+$('cfDel').onclick=e=>{if(!curId){$('cfMsg').textContent='Pehle list se customer kholein.';return}
+  if(!delArm){delArm=true;e.target.textContent='Pakka delete?';setTimeout(()=>{delArm=false;e.target.textContent='Delete'},4000);return}
+  delArm=false;e.target.textContent='Delete';cfiles=cfiles.filter(x=>x.id!==curId);store.set('ac_files',cfiles);curId=null;store.set('ac_cur',null);$('cfMsg').textContent='Customer delete ho gaya.';cfRender()};
+function cfAuto(){if(!curId)return;clearTimeout(cfTimer);cfTimer=setTimeout(()=>cfSave(true),1500)}
+$('custName').addEventListener('input',cfAuto);
+{const c=cfiles.find(x=>x.id===curId);if(c)cfApply(c.d);else curId=null}
+cfRender();window._cfReady=true;
+
+
+/* backup / restore / summary */
+$('bkOut').onclick=async()=>{if(curId)cfSave(true);if(!cfiles.length){$('cfMsg').textContent='Abhi koi saved customer nahi.';return}
+  if(!dl){$('cfMsg').textContent='Download is view mein nahi chalta.';return}
+  try{await dl.save({filename:'Atharva customers backup '+today()+'.json',data:JSON.stringify({app:'atharva-case-login',v:1,at:Date.now(),files:cfiles})});$('cfMsg').textContent=cfiles.length+' customers ka backup download ho gaya.'}
+  catch(e){$('cfMsg').textContent=e&&e.code==='declined'?'Download cancel kiya.':e&&e.code==='host_unavailable'?'Is app mein file save nahi hoti. Browser ya laptop par kholein.':'Backup nahi ho paya: '+(e&&(e.message||e.code)||e)}};
+$('bkIn').onchange=async()=>{const f=$('bkIn').files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.files))throw new Error('ye Atharva backup file nahi lagti');
+    let add=0,upd=0;j.files.forEach(x=>{if(!x||!x.id||!x.d)return;const c=cfiles.find(y=>y.id===x.id);if(!c){cfiles.push(x);add++}else if((x.t||0)>(c.t||0)){Object.assign(c,x);upd++}});
+    localStorage.setItem('ac_files',JSON.stringify(cfiles));cfRender();$('cfMsg').textContent=`Backup se ${add} naye customers jude`+(upd?`, ${upd} update hue`:'')+'.'}
+  catch(e){$('cfMsg').textContent=/quota/i.test(e&&e.name||'')?'Jagah kam hai: purane customers delete karke dobara try karein.':'Backup nahi padh paya: '+(e&&e.message||e)}
+  $('bkIn').value=''};
+$('sumXl').onclick=()=>{if(curId)cfSave(true);if(!cfiles.length){$('cfMsg').textContent='Abhi koi saved customer nahi.';return}
+  const P={pl:'PL',bl:'BL',hl:'Home loan',lap:'LAP'};
+  const r=[['Customer','Saved on','Type','Product','Result','Eligible loan (₹)','EMI (₹)','Tenure','ROI %','CIBIL','Inward bounces (6m)','Chal rahe loans','Obligation (₹/month)','Fit lenders']];
+  [...cfiles].sort((a,b)=>b.t-a.t).forEach(c=>{const d=c.d||{},u=c.sum||{},f=d.f||{};
+    r.push([c.name,new Date(c.t).toLocaleDateString('en-IN'),d.mode==='sal'?'Salaried':'Business',(P[normP(d.prod,d.mode)])+(d.ptyp==='od'||d.prod==='od'?' OD':''),u.label||'',u.amt?Math.round(u.amt):'',u.emi?Math.round(u.emi):'',u.n||'',u.roi||'',u.cib||f.cib||'',u.bnc??f.bnc??'',(d.loans||[]).length,+f.obl||0,(u.lenders||[]).join(', ')])});
+  saveXlsx({name:'Atharva all customers',date:today(),sheets:[{name:'Customers',rows:r,w:[22,12,11,16,34,16,12,8,7,7,10,10,14,60]}]},$('cfMsg'))};
+
+
+/* desktop app install */
+(async()=>{await new Promise(r=>setTimeout(r));try{const d=window.claude&&await window.claude.use('desktop');if(!d||d.fs||!d.install)return;
+  const st=await d.install.state();const b=$('instBtn');
+  if(st==='available'){b.hidden=false;b.onclick=async()=>{try{await d.install.request();b.textContent='Install ho gaya'}catch(e){b.textContent='Install nahi hua — dobara try karein'}}}
+  else if(st==='installed'&&d.install.open){b.hidden=false;b.textContent='Laptop app kholein';b.onclick=()=>d.install.open()}}catch(e){}})();
+
+/* cases */
+const PRODS=['PL','BL','HL','LAP','Car loan','CA loan','Flexi OD / DOD','Working capital','MSME / CGTMSE','Other'];
+const BANKS=['HDFC Bank','ICICI Bank','Axis Bank','Kotak','IDFC First','IndusInd','Central Bank of India','Bajaj Finance','Tata Capital','Aditya Birla Capital','L&T Finance','Godrej Capital','Poonawalla Fincorp','Piramal Finance','LIC Housing Finance','Chola','Aadhar Housing Finance','AU Small Finance','SMFG India Credit','Other'];
+const TLS=['Ajay Shukla','Ankita Jain','Deepanjali Mishra','Shubham Tiwari','Deepnarayan Tiwari'];
+const STS=['Logged in','Query','Credit approved','Sanctioned','Disbursed','Rejected'];
+$('bankList').innerHTML=BANKS.filter(b=>b!=='Other').map(b=>`<option value="${esc(b)}">`).join('');
+const opt=a=>a.map(x=>`<option>${esc(x)}</option>`).join('');
+$('cProd').innerHTML=opt(PRODS);$('cBank').innerHTML=opt(BANKS);$('cTl').innerHTML=opt(TLS);$('cSt').innerHTML=opt(STS);
+let cases=store.get('ac_cases',null);
+if(!cases){cases=[{id:1,name:'Rakesh Verma',prod:'PL',bank:'HDFC Bank',amt:450000,cib:762,date:today(),tl:'Ankita Jain',by:'Priya',st:'Logged in',rem:'Salary slips pending',sample:1},{id:2,name:'Sharma Traders',prod:'BL',bank:'Bajaj Finance',amt:1500000,cib:718,date:today(),tl:'Shubham Tiwari',by:'Sub-DSA Rewa',st:'Query',rem:'GST returns asked',sample:1}];}
+let editId=null,stF='';
+const ids=['cName','cProd','cBank','cAmt','cCib','cDate','cTl','cBy','cSt','cRem'],keys=['name','prod','bank','amt','cib','date','tl','by','st','rem'];
+function resetCase(){editId=null;$('cf').reset();$('cDate').value=today();$('cfTitle').textContent='Log a new case';$('cSave').textContent='Save case'}
+resetCase();
+$('cClear').onclick=resetCase;
+$('cf').addEventListener('submit',e=>{e.preventDefault();const o={};ids.forEach((id,i)=>o[keys[i]]=$(id).value.trim());o.amt=parseFloat(o.amt.replace(/[,₹\s]/g,''))||0;o.cib=parseInt(o.cib)||'';
+  if(editId){const c=cases.find(x=>x.id===editId);if(c){Object.assign(c,o);delete c.sample}cases=cases.filter(x=>!x.sample);$('cMsg').textContent='Case updated.'}else{cases=cases.filter(x=>!x.sample);o.id=Date.now();if(pendingReport){o.report=pendingReport;pendingReport=null}cases.unshift(o);$('cMsg').textContent='Case saved.'}
+  store.set('ac_cases',cases);resetCase();renderC()});
+function renderC(){
+  $('pipe').innerHTML=[['',`All (${cases.length})`],...STS.map(s=>[s,`${s} (${cases.filter(c=>c.st===s).length})`])].map(([v,t])=>`<button data-s="${esc(v)}" aria-pressed="${v===stF}">${esc(t)}</button>`).join('');
+  const q=$('cq').value.toLowerCase();
+  const list=cases.filter(c=>(!stF||c.st===stF)&&(!q||[c.name,c.bank,c.rem,c.by,c.prod].join(' ').toLowerCase().includes(q)));
+  $('cRows').innerHTML=list.length?list.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.sample?' <span class="note">(sample)</span>':''}<div class="note">${esc(c.by)}</div></td><td>${esc(c.prod)}</td><td>${esc(c.bank)}</td><td class="n">${c.amt?esc(lakh(c.amt)):''}</td><td class="n">${esc(c.cib)}</td><td style="white-space:nowrap">${esc(c.date)}</td><td>${esc(c.tl)}</td><td><select data-id="${c.id}" aria-label="Status">${STS.map(s=>`<option ${s===c.st?'selected':''}>${esc(s)}</option>`).join('')}</select></td><td>${esc(c.rem)}</td><td><button class="ghost" data-xl="${c.id}" style="min-height:36px;padding:4px 10px">Excel</button> <button class="ghost" data-ed="${c.id}" style="min-height:36px;padding:4px 10px">Edit</button> <button class="ghost" data-del="${c.id}" style="min-height:36px;padding:4px 10px">Delete</button></td></tr>`).join(''):'<tr><td colspan="10"><div class="empty">No cases here yet.</div></td></tr>';
+}
+$('pipe').onclick=e=>{const b=e.target.closest('button');if(b){stF=b.dataset.s;renderC()}};
+$('cq').oninput=renderC;
+$('cRows').addEventListener('change',e=>{const id=+e.target.dataset.id;if(id){const c=cases.find(x=>x.id===id);c.st=e.target.value;store.set('ac_cases',cases);renderC()}});
+let pendingDel=null;
+$('cRows').addEventListener('click',e=>{const ed=+e.target.dataset.ed,dl=+e.target.dataset.del;
+  const xl=+e.target.dataset.xl;if(xl){const c=cases.find(x=>x.id===xl);if(c)saveXlsx(caseReport(c),$('cMsg'));return}
+  if(ed){const c=cases.find(x=>x.id===ed);editId=ed;ids.forEach((id,i)=>$(id).value=c[keys[i]]??'');$('cfTitle').textContent='Edit case: '+c.name;$('cSave').textContent='Update case';$('cName').focus()}
+  if(dl){if(pendingDel===dl){cases=cases.filter(x=>x.id!==dl);store.set('ac_cases',cases);pendingDel=null;$('cMsg').textContent='Case deleted.';renderC()}else{pendingDel=dl;e.target.textContent='Sure?';$('cMsg').textContent='Tap "Sure?" again to delete.'}}});
+$('cCsv').onclick=()=>{const head=['Login date','Customer','Product','Bank/NBFC','Amount','CIBIL','Team leader','Telecaller/Sub-DSA','Status','Remarks'];
+  const rows=cases.map(c=>[c.date,c.name,c.prod,c.bank,c.amt,c.cib,c.tl,c.by,c.st,c.rem]);
+  const t=[head,...rows].map(r=>r.map(v=>String(v??'').replace(/\t|\n/g,' ')).join('\t')).join('\n');
+  navigator.clipboard.writeText(t).then(()=>$('cMsg').textContent='Copied. Paste into the Login MIS Google Sheet (cell A1 of a new tab).',()=>$('cMsg').textContent='Copy blocked by this browser.')};
+renderC();
+}
+</script>
+</body>
+</html>

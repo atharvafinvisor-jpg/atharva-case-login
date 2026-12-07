@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Admin email — firebase-config.js ke ADMIN_EMAILS jaisa hi rakhein
+    function isAdminEmail() { return request.auth.token.email in ['atharvafinvisor@gmail.com']; }
+
+    function signed() { return request.auth != null; }
+    function hasProfile() { return exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function role() { return hasProfile() ? me().role : 'none'; }
+    function active() { return signed() && hasProfile() && me().active == true
+                          && role() in ['telecaller', 'subdsa', 'tl', 'admin']; }
+    function admin() { return signed() && (isAdminEmail() || (active() && role() == 'admin')); }
+    function tl() { return active() && role() == 'tl'; }
+
+    match /users/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || admin() || tl());
+      // Naya account: hamesha "pending" (admin email ho to admin)
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.role == (isAdminEmail() ? 'admin' : 'pending')
+        && request.resource.data.active == isAdminEmail();
+      // Khud sirf naam / mobile badal sakte hain; role, TL, active sirf Admin
+      allow update: if admin()
+        || (signed() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'mobile']));
+      allow delete: if admin();
+    }
+
+    match /cases/{id} {
+      function mine(d) { return d.by == request.auth.uid; }
+      function myTeam(d) { return tl() && d.tl == me().name; }
+
+      allow read: if active() && (admin() || mine(resource.data) || myTeam(resource.data));
+      allow create: if active() && (admin() || tl() || mine(request.resource.data));
+      allow update: if active() && (admin() || mine(resource.data) || myTeam(resource.data));
+      allow delete: if admin();
+    }
+  }
+}

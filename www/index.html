@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf7eb">
+<title>Atharva Case Login</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#101418;--mut:#5b6673;--line:#dfe3e8;--soft:#f4f6f8;--y:#ffd84a;--bad:#c0322b;--ok:#1f7a4d;--warn:#9a6500}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.15}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+button{min-height:46px;padding:8px 16px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+button.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+@media(min-width:900px){#v-cases.wrap,#v-team.wrap{max-width:1100px}#list,#teamList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.fab{right:max(16px,calc(50vw - 540px))}.sheet>.wrap{max-width:760px}}
+.note{font-size:13px;color:var(--mut)}
+.msg{min-height:20px;font-size:14px;margin-top:8px}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+[hidden]{display:none!important}
+/* auth */
+.brand{background:#fbf7eb;color:var(--ink);padding:24px 16px 20px;text-align:center;border-bottom:1px solid #efe6cc}
+.brand .wrap{padding:0 16px}
+.brand h1{font-size:22px;font-weight:800;margin-top:10px;color:#13306b}
+.brand b{background:var(--y);color:var(--ink);padding:0 6px;border-radius:4px}
+.seg{display:flex;gap:6px;margin:16px 0 4px}
+.seg button{flex:1;background:var(--soft);color:var(--ink);border-color:var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+/* top + nav */
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:4}
+.top h2{font-size:20px;font-weight:800}
+.chip{font-size:12px;font-weight:800;background:var(--y);padding:2px 8px;border-radius:99px;white-space:nowrap}
+nav.bot{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.bot button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);font-size:13px;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav.bot button svg{width:22px;height:22px}
+nav.bot button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--y)}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.stat{padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;color:var(--ink);font-weight:600;min-height:auto}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:12px;color:var(--mut)}
+.stat[aria-pressed=true]{background:var(--y);border-color:var(--y)}
+/* list */
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff;width:100%;text-align:left;color:var(--ink);font-weight:400}
+.row b{font-size:16px}
+.row .r{text-align:right;white-space:nowrap;font-weight:800}
+.row .s{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.st{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--soft)}
+.st.Disbursed{background:#d7f5e5;color:var(--ok)}.st.Rejected{background:#fde2e0;color:var(--bad)}.st.Query{background:#fff1cc;color:var(--warn)}.st.Sanctioned,.st.Credit{background:#e3ecff;color:#2346a0}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+.fab{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));border-radius:99px;min-height:54px;padding:0 20px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:6;background:var(--y);color:var(--ink);border-color:var(--y);font-size:16px}
+/* sheet */
+.sheet{position:fixed;inset:0;background:#fff;z-index:10;overflow-y:auto;padding-top:env(safe-area-inset-top)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+@media(max-width:420px){.g2{grid-template-columns:minmax(0,1fr)}}
+.hist{border-left:3px solid var(--line);padding-left:12px;margin-top:8px}
+.hist div{font-size:14px;margin-bottom:6px}
+.rep{white-space:pre-wrap;font-size:13px;background:var(--soft);padding:10px;border-radius:10px;max-height:240px;overflow:auto}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+iframe#elig{position:fixed;left:0;right:0;top:calc(57px + env(safe-area-inset-top));bottom:calc(60px + env(safe-area-inset-bottom));width:100%;height:auto;border:0;background:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div id="boot" class="wrap" style="padding-top:22vh;text-align:center"><img src="logo.jpg" alt="Atharva Finvisor" style="width:min(70vw,300px);border-radius:16px"><p class="note" id="bootMsg">Khul raha hai…</p></div>
+
+<!-- AUTH -->
+<section id="auth" hidden>
+  <div class="brand"><div class="wrap"><img src="logo.jpg" alt="Atharva Finvisor — Your trusted financial partner" style="display:block;width:min(72vw,280px);margin:0 auto;border-radius:12px"><h1>Case Login <b>team app</b></h1></div></div>
+  <div class="wrap">
+    <div class="seg"><button id="sIn" aria-pressed="true">Login</button><button id="sUp" aria-pressed="false">Naya account</button></div>
+    <form id="af" autocomplete="on">
+      <div id="upOnly" hidden>
+        <label for="aName">Poora naam</label><input id="aName" autocomplete="name">
+        <label for="aMob">Mobile</label><input id="aMob" inputmode="tel" autocomplete="tel">
+      </div>
+      <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required>
+      <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" required minlength="6">
+      <div class="bar"><button type="submit" id="aGo" style="flex:1">Login</button></div>
+      <p class="msg" id="aMsg" aria-live="polite"></p>
+      <button type="button" class="ghost sm" id="aForgot">Password bhool gaye?</button>
+    </form>
+    <p class="note" style="margin-top:24px">Naya account banane ke baad Admin approve karega, tabhi app khulega.</p>
+  </div>
+</section>
+
+<!-- PENDING -->
+<section id="pending" class="wrap" hidden style="padding-top:12vh;text-align:center">
+  <img src="logo.jpg" alt="Atharva Finvisor" style="width:min(60vw,240px);border-radius:12px;margin-bottom:16px">
+  <h2>Approval baaki hai</h2>
+  <p id="pendMsg">Aapka account ban gaya hai. Admin ke approve karte hi app khul jayega.</p>
+  <div class="bar" style="justify-content:center"><button class="ghost" id="pRe">Dobara check karein</button><button class="ghost" id="pOut">Logout</button></div>
+</section>
+
+<!-- MAIN -->
+<section id="main" hidden>
+  <div class="top"><div style="display:flex;align-items:center;gap:10px"><img src="logo-mark.jpg" alt="" style="height:34px;width:auto;border-radius:6px"><h2 id="vTitle">Cases</h2></div><span class="chip" id="meChip"></span></div>
+
+  <div id="v-cases" class="wrap">
+    <div class="stats" id="stats"></div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input id="q" placeholder="Search: naam, bank, telecaller" style="flex:1">
+      <select id="fBy" style="width:auto;max-width:42%" hidden></select>
+    </div>
+    <div id="list"></div>
+    <button class="fab" id="add">+ Naya case</button>
+  </div>
+
+  <div id="v-elig" hidden></div>
+
+  <div id="v-team" class="wrap" hidden>
+    <p class="note" id="teamNote"></p>
+    <div id="pendList"></div>
+    <h3 style="margin:16px 0 8px">Team</h3>
+    <div id="teamList"></div>
+  </div>
+
+  <div id="v-me" class="wrap" hidden>
+    <h3 id="meName"></h3><p class="note" id="meInfo"></p>
+    <label for="mName">Naam</label><input id="mName">
+    <label for="mMob">Mobile</label><input id="mMob" inputmode="tel">
+    <div class="bar"><button id="mSave">Save</button><button class="ghost" id="mOut">Logout</button></div>
+    <p class="msg" id="mMsg"></p>
+    <div id="adminTools" hidden>
+      <h3 style="margin-top:24px">Admin</h3>
+      <div class="bar"><button class="ghost" id="xMis">MIS copy (Google Sheet)</button><button class="ghost" id="xCsv">CSV share / download</button></div>
+      <p class="msg" id="xMsg"></p>
+    </div>
+  </div>
+
+  <nav class="bot">
+    <button data-v="cases" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Cases</button>
+    <button data-v="elig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/></svg>Eligibility</button>
+    <button data-v="team" id="navTeam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-4 4-4s3 2 3 4"/></svg>Team</button>
+    <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Profile</button>
+  </nav>
+</section>
+
+<!-- CASE SHEET -->
+<section class="sheet" id="sheet" hidden>
+  <div class="top"><h2 id="shTitle">Naya case</h2><button class="ghost sm" id="shClose">Band karein</button></div>
+  <form class="wrap" id="cf">
+    <label for="cName">Customer ka naam</label><input id="cName" required autocomplete="off">
+    <div class="g2">
+      <div><label for="cProd">Product</label><select id="cProd"></select></div>
+      <div><label for="cBank">Bank / NBFC</label><select id="cBank"></select></div>
+      <div><label for="cAmt">Loan amount (₹)</label><input id="cAmt" inputmode="numeric"></div>
+      <div><label for="cCib">CIBIL</label><input id="cCib" inputmode="numeric"></div>
+      <div><label for="cDate">Login date</label><input id="cDate" type="date"></div>
+      <div><label for="cSt">Status</label><select id="cSt"></select></div>
+      <div id="byWrap" hidden><label for="cBy">Telecaller</label><select id="cBy"></select></div>
+      <div><label for="cSanc">Sanction / disbursed amount (₹)</label><input id="cSanc" inputmode="numeric"></div>
+    </div>
+    <label for="cRem">Remarks / query</label><textarea id="cRem" rows="3"></textarea>
+    <label for="cFol">Follow-up date</label><input id="cFol" type="date">
+    <div id="repWrap" hidden><label>Eligibility report</label><div class="rep" id="cRep"></div></div>
+    <div class="bar"><button type="submit" id="cSave" style="flex:1">Save case</button><button type="button" class="ghost" id="cDel" hidden>Delete</button></div>
+    <p class="msg" id="cMsg" aria-live="polite"></p>
+    <div id="histWrap" hidden><h3 style="margin-top:16px;font-size:16px">History</h3><div class="hist" id="cHist"></div></div>
+  </form>
+</section>
+
+<script type="module" src="app.js"></script>
+<script>if(!window.Capacitor&&"serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
