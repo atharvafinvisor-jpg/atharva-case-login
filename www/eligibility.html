@@ -222,7 +222,8 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
       <div class="chk" id="rchk"></div>
       <h3 style="font-size:18px;margin-top:20px">Kaunse bank / NBFC mein fit</h3><div class="chk" id="lmatch"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
-        <button id="xlBtn" type="button" hidden>Excel download</button>
+        <button id="xlCalc" type="button" hidden>Eligibility sheet (Excel)</button>
+        <button id="xlBtn" type="button" hidden class="ghost">Report Excel</button>
         <button id="toCase" class="ghost">Start case with this</button>
         <button class="ghost" id="copyElig">Copy summary</button>
       </div>
@@ -818,7 +819,7 @@ let pendingReport=null,dl=null;
 (async()=>{await new Promise(r=>setTimeout(r));try{dl=window.claude&&await window.claude.use('downloads')}catch(e){dl=null}
   const CP=(()=>{try{return (window.parent&&window.parent.Capacitor||window.Capacitor||{}).Plugins}catch(e){return null}})();
   if(!window.claude&&CP&&CP.Filesystem&&CP.Share)dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});const w=await CP.Filesystem.writeFile({path:filename,data:b64,directory:'CACHE'});await CP.Share.share({title:filename,url:w.uri,dialogTitle:'File bhejein / save karein'});return {status:'saved'}}};
-  else if(!window.claude)dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return {status:'saved'}}};if(dl)$('xlBtn').hidden=false;else{$('eMsg').textContent='Excel download is view mein nahi chalta; artifact ko claude.ai par kholein.'}renderC()})();
+  else if(!window.claude)dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return {status:'saved'}}};if(dl){$('xlBtn').hidden=false;$('xlCalc').hidden=false}else{$('eMsg').textContent='Excel download is view mein nahi chalta; artifact ko claude.ai par kholein.'}renderC()})();
 const visLabel=i=>{const l=document.querySelector(`label[for="${i.id}"]`);return l?l.textContent:i.id};
 function buildReport(){
   const name=$('custName').value.trim()||'Customer',L=last||{},sh=[];
@@ -903,6 +904,75 @@ $('custName').addEventListener('input',cfAuto);
 {const c=cfiles.find(x=>x.id===curId);if(c)cfApply(c.d);else curId=null}
 cfRender();window._cfReady=true;
 
+
+
+/* eligibility calculator workbook (formulas) */
+const XLT='calculator-template.xlsx';
+const loadExcelJS=()=>window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Excel library load nahi hui (internet check karein)'));document.head.appendChild(sc)});
+async function calcXlsx(){
+  const msg=$('eMsg');
+  if(!dl){msg.textContent='Download is view mein nahi chalta.';return}
+  try{
+    msg.textContent='Eligibility sheet bana raha hoon…';
+    await loadExcelJS();
+    const r=await fetch(XLT);if(!r.ok)throw new Error('template nahi mila');
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(await r.arrayBuffer());
+    const S=n=>wb.getWorksheet(n),set=(n,a,v)=>{S(n).getCell(a).value=(v===''||v===undefined||(typeof v==='number'&&!isFinite(v)))?null:v};
+    const name=$('custName').value.trim()||'Customer',L=last||{};
+    const head='Customer: '+name+' · '+today()+' · '+(L.label||'');
+    ['PL Salaried','BL Business','HL-LAP','BT Top-up','OD-DOD','Existing Loans'].forEach(n=>set(n,'A2',head));
+    /* loans */
+    for(let i=0;i<10;i++){const l=loans[i],r=5+i;
+      if(!l){['A','B','C','D','E','F','G','H'].forEach(c=>set('Existing Loans',c+r,null));continue}
+      set('Existing Loans','A'+r,l.bank||'');set('Existing Loans','B'+r,l.type||'');set('Existing Loans','C'+r,l.sd?l.sd.slice(5)+'-'+l.sd.slice(0,4):'');
+      set('Existing Loans','D'+r,lnum(l.amt)||null);set('Existing Loans','E'+r,lnum(l.emi)||null);set('Existing Loans','F'+r,lnum(l.pos)||null);
+      set('Existing Loans','G'+r,l.st||'Chalu rahega');set('Existing Loans','H'+r,(l.bm||[]).filter(k=>last12M.includes(k)).sort().map(mLabel).join(', '));}
+    const lb6=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.slice(-6).includes(k))).length;
+    /* PL salaried */
+    const P='PL Salaried',nets=(slips||[]).map(x=>x.net).filter(Boolean);
+    ['B5','B6','B7'].forEach((a,i)=>set(P,a,mode==='sal'?(nets.length?nets[i]:(i===0?num('sal'):null)):null));
+    set(P,'B9',mode==='sal'?Math.round(salAvg()):0);set(P,'B13',num('foir')/100);
+    const ct=$('coType').value;set(P,'B15',ct==='sal'?num('coSal'):0);set(P,'B16',ct==='sal'?num('coObl'):0);
+    set(P,'B17',num('roi')/100);set(P,'B18',num('ten'));set(P,'B19',num('age'));set(P,'B21',num('cib'));set(P,'B22',num('bnc'));set(P,'B23',lb6);
+    /* BL business */
+    const B='BL Business';
+    if(mode!=='sal'){
+      const ys=[2,1,0].map(i=>itrSlots[i]);let any=false;
+      ['B','C','D'].forEach((c,j)=>{const y=ys[j];set(B,c+'5',y&&y.ay?'AY '+y.ay:(j===2?'Latest':'AY'));
+        IK.forEach((k,ri)=>{const v=y&&y.found[k]?y.found[k].v:0;if(v)any=true;set(B,c+(6+ri),v)})});
+      if(!any){IK.forEach((k,ri)=>set(B,'D'+(6+ri),num(k)));set(B,'B13','Sirf latest saal')}
+      else set(B,'B13',({avg2:'Last 2 saal ka average',latest:'Sirf latest saal',avg3:'Last 3 saal ka average',low:'Latest aur 2-saal avg mein kam'})[$('itrBasis').value]);
+      set(B,'B15',num('dscr'));set(B,'B16',num('obl'));set(B,'B17',num('roi')/100);set(B,'B18',num('ten'));
+      for(let i=0;i<12;i++){const g=gstRows[i];set(B,'A'+(24+i),g?g.mon.slice(0,3)+'-'+String(g.fy||'').slice(2,4):null);set(B,'B'+(24+i),g?Math.round(g.t):(i===0&&!gstRows.length&&num('gstT')?num('gstT'):null))}
+      set(B,'B38',num('gstp')/100);
+      const am=abbRes?abbRes.months.slice(-6):[];
+      for(let i=0;i<6;i++){const m=am[i];set(B,'A'+(44+i),m?mLabel(m.k):null);set(B,'B'+(44+i),m?Math.round(m.abb):(i===0&&!am.length&&num('abb')?num('abb'):null));['C','D','E','F','G'].forEach(c=>set(B,c+(44+i),null))}
+      set(B,'B52',Math.round(num('turn')/2));set(B,'B54',num('abbx')||1.5);set(B,'B55',num('turnp')/100);
+    }
+    /* HL-LAP */
+    const H='HL-LAP';
+    if(prod==='hl'||prod==='lap'){
+      set(H,'B5',prod.toUpperCase());set(H,'B6',num('pval'));
+      const pt={res:'Residential',com:'Commercial',ind:'Industrial',plot:'Plot'}[$('ptype').value];set(H,'B7',pt);
+      if(prod==='lap'&&num('ltvp')){const row={Residential:10,Commercial:11,Industrial:12,Plot:13}[pt];set(H,'B'+row,num('ltvp')/100)}
+      set(H,'B19',mode==='sal'?'Salaried (PL sheet)':'Business (BL sheet)');set(H,'B21',num('roi')/100);set(H,'B22',num('ten'));set(H,'B23',num('age'));
+    }
+    /* BT */
+    if((prod==='hl'||prod==='lap')&&txn==='bt'){const T='BT Top-up';set(T,'B5',num('btPos'));set(T,'B6',num('btRoi')/100);set(T,'B7',num('btRem'));set(T,'B8',num('btEmi'));set(T,'B10',num('roi')/100);set(T,'B17',num('btTop'));set(T,'B18',num('btMob'));set(T,'B19',num('btBnc'))}
+    /* OD */
+    const O='OD-DOD';set(O,'B5',num('roi')/100);set(O,'B6',num('ten'));set(O,'B7',num('odIo'));set(O,'B8',(num('odUse')||60)/100);if(mode!=='sal'||prod==='hl'||prod==='lap')set(O,'B4',Math.round(L.amt||0));
+    /* lender policy */
+    const LP=S('Lender Policy');for(let r=5;r<=18;r++){const p=lpol.find(x=>x.name===LP.getCell('A'+r).value);if(p){set('Lender Policy','B'+r,p.cib);set('Lender Policy','C'+r,p.foir/100);set('Lender Policy','D'+r,p.sal);set('Lender Policy','E'+r,p.bnc);set('Lender Policy','F'+r,p.lb)}}
+    /* first sheet = this customer's product */
+    const first=mode==='sal'&&prod==='pl'?P:(prod==='hl'||prod==='lap')?H:B;wb.views=[{activeTab:wb.worksheets.findIndex(w=>w.name===first)}];
+    wb.calcProperties.fullCalcOnLoad=true;
+    const out=await wb.xlsx.writeBuffer();
+    const fn=(name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Customer')+' Eligibility Calculator '+today()+'.xlsx';
+    await dl.save({filename:fn,data:new Blob([out])});
+    msg.textContent=fn+' download ho gayi — Excel mein kholte hi saare formulas chalenge.';
+  }catch(e){const c=e&&e.code;msg.textContent=c==='declined'?'Download cancel kiya.':c==='host_unavailable'?'Is app mein file save nahi hoti. Browser ya laptop par kholein.':'Sheet nahi ban payi: '+(e&&(e.message||c)||e)}
+}
+$('xlCalc').onclick=calcXlsx;
 
 /* backup / restore / summary */
 $('bkOut').onclick=async()=>{if(curId)cfSave(true);if(!cfiles.length){$('cfMsg').textContent='Abhi koi saved customer nahi.';return}
