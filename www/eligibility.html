@@ -927,6 +927,7 @@ async function calcXlsx(){
       set('Existing Loans','A'+r,l.bank||'');set('Existing Loans','B'+r,l.type||'');set('Existing Loans','C'+r,l.sd?l.sd.slice(5)+'-'+l.sd.slice(0,4):'');
       set('Existing Loans','D'+r,lnum(l.amt)||null);set('Existing Loans','E'+r,lnum(l.emi)||null);set('Existing Loans','F'+r,lnum(l.pos)||null);
       set('Existing Loans','G'+r,l.st||'Chalu rahega');set('Existing Loans','H'+r,(l.bm||[]).filter(k=>last12M.includes(k)).sort().map(mLabel).join(', '));}
+    if(!loans.length&&num('obl')>0){set('Existing Loans','A5','Existing EMIs (website par likhi)');set('Existing Loans','B5','Other');set('Existing Loans','E5',num('obl'));set('Existing Loans','G5','Chalu rahega')}
     const lb6=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.slice(-6).includes(k))).length;
     /* PL salaried */
     const P='PL Salaried',nets=(slips||[]).map(x=>x.net).filter(Boolean);
