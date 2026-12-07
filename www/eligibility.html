@@ -110,7 +110,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 <section class="view band" id="v-elig">
   <div class="grid">
     <div>
-      <div class="cfile"><label for="cfList">Customer file</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="cfList" style="flex:1 1 200px"></select><button type="button" id="cfSave">Save</button><button type="button" class="ghost" id="cfNew">Naya customer</button><button type="button" class="ghost" id="cfDel">Delete</button></div><p class="note" id="cfMsg" aria-live="polite" style="margin:6px 0 0"></p>
+      <div class="cfile"><label for="cfList">Customer file</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="cfList" style="flex:1 1 200px"></select><button type="button" id="cfSave">Save</button><button type="button" class="ghost" id="cfNew">New customer</button><button type="button" class="ghost" id="cfDel">Delete</button></div><p class="note" id="cfMsg" aria-live="polite" style="margin:6px 0 0"></p>
         <details style="margin-top:6px"><summary style="cursor:pointer;min-height:40px;font-weight:600">Backup · restore · sabki summary Excel</summary>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="ghost" id="bkOut">Sab customers ka backup</button><button type="button" class="ghost" id="sumXl">Summary Excel</button></div>
           <label for="bkIn" style="margin-top:10px">Backup file se wapas laayein (.json)</label><input type="file" id="bkIn" accept=".json,application/json">
@@ -890,11 +890,11 @@ function cfApply(d){
 $('cfList').onchange=()=>{const c=cfiles.find(x=>x.id===+$('cfList').value);if(!c)return;if(curId&&curId!==c.id)cfSave(true);curId=c.id;store.set('ac_cur',curId);cfApply(c.d);$('cfMsg').textContent=c.name+' khul gaya.';cfRender()};
 $('cfSave').onclick=()=>cfSave(false);
 let newArm=false;
-$('cfNew').onclick=e=>{if(curId)cfSave(true);else if($('custName').value.trim()&&!newArm){newArm=true;e.target.textContent='Bina save kiye? Dobara dabayein';setTimeout(()=>{newArm=false;e.target.textContent='Naya customer'},4000);return}
-  newArm=false;e.target.textContent='Naya customer';curId=null;store.set('ac_cur',null);
+$('cfNew').onclick=e=>{if(curId)cfSave(true);else if($('custName').value.trim()&&!newArm){newArm=true;e.target.textContent='Bina save kiye? Dobara dabayein';setTimeout(()=>{newArm=false;e.target.textContent='New customer'},4000);return}
+  newArm=false;e.target.textContent='New customer';curId=null;store.set('ac_cur',null);
   const f={};fields.forEach(i=>f[i.id]=KEEP.includes(i.id)?i.value:'');f.obl='0';f.coObl='0';f.btBnc='0';f.bnc='0';
   cfApply({name:'',mode,prod,ptyp,txn:'fresh',ptype:'res',co:'none',basis:$('itrBasis').value,f,loans:[],itr:[],gst:[],gstGap:'',sl:[],abb:null});
-  $('cfMsg').textContent='Naya customer — naam daal kar shuru karein.';cfRender();$('custName').focus()};
+  $('cfMsg').textContent='New customer — naam daal kar shuru karein.';cfRender();$('custName').focus()};
 let delArm=false;
 $('cfDel').onclick=e=>{if(!curId){$('cfMsg').textContent='Pehle list se customer kholein.';return}
   if(!delArm){delArm=true;e.target.textContent='Pakka delete?';setTimeout(()=>{delArm=false;e.target.textContent='Delete'},4000);return}
