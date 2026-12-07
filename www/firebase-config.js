@@ -1,12 +1,11 @@
-// STEP: Firebase console → Project settings → Your apps → Web app → "SDK setup and configuration" → Config.
-// Neeche ke "PASTE_..." values wahan se copy karke yahan daalein.
+// Firebase project: atharva-case-login (config bhar di gayi hai)
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyCd4KS_fbr0blYyVv1JLyldUnVhbQ8yxPk",
+  authDomain: "atharva-case-login.firebaseapp.com",
+  projectId: "atharva-case-login",
+  storageBucket: "atharva-case-login.firebasestorage.app",
+  messagingSenderId: "130401761422",
+  appId: "1:130401761422:web:5b7102605b10aa172e31df"
 };
 
 // Is email se register karne wala apne aap Admin banega (firestore.rules mein bhi yahi email hai).
