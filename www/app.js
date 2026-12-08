@@ -122,7 +122,7 @@ function renderCases() {
   const l = cases.filter(c => (!stF || c.st === stF || (stF === 'Sanctioned' && c.st === 'Credit approved')) && (!by || c.byName === by) && (!q || [c.name, c.bank, c.byName, c.rem, c.prod].join(' ').toLowerCase().includes(q)));
   $('list').innerHTML = l.length ? l.map(c => `<button class="row" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><span class="r">${c.amt ? esc(lakh(c.amt)) : ''}</span>
     <span class="s">${esc(c.prod)} · ${esc(c.bank)} · <span class="st ${esc((c.st || '').split(' ')[0])}">${esc(c.st)}</span>${showBy ? ' · ' + esc(c.byName) : ''}${c.fol && c.fol <= td && !['Disbursed', 'Rejected'].includes(c.st) ? ' · <b style="color:var(--bad)">Follow-up ' + esc(c.fol) + '</b>' : ''}${c.rem ? '<br>' + esc(c.rem) : ''}</span></button>`).join('')
-    : `<div class="empty">${cases.length ? 'Is filter mein koi case nahi.' : 'Abhi koi case nahi. Neeche "+ Naya case" dabayein, ya Eligibility se case banayein.'}</div>`;
+    : `<div class="empty">${cases.length ? 'Is filter mein koi case nahi.' : 'Abhi koi case nahi. Neeche "+ New case" dabayein, ya Eligibility se case banayein.'}</div>`;
 }
 $('stats').onclick = e => { const b = e.target.closest('.stat'); if (b) { stF = b.dataset.s === stF ? '' : b.dataset.s; renderCases() } };
 $('q').oninput = renderCases; $('fBy').onchange = renderCases;
@@ -132,7 +132,7 @@ $('add').onclick = () => openCase(null);
 $('cProd').innerHTML = opt(PRODS); $('cBank').innerHTML = opt(BANKS); $('cSt').innerHTML = opt(STS);
 function openCase(c, pre) {
   editId = c ? c.id : null; const d = c || {};
-  $('shTitle').textContent = c ? c.name : 'Naya case';
+  $('shTitle').textContent = c ? c.name : 'New case';
   $('cName').value = d.name || pre?.name || ''; $('cProd').value = d.prod || pre?.prod || 'PL'; $('cBank').value = d.bank || 'HDFC Bank';
   $('cAmt').value = d.amt || pre?.amt || ''; $('cCib').value = d.cib || pre?.cib || ''; $('cDate').value = d.date || today(); $('cSt').value = d.st || 'Logged in';
   $('cSanc').value = d.sanc || ''; $('cRem').value = d.rem || ''; $('cFol').value = d.fol || '';
