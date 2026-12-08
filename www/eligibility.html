@@ -73,6 +73,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 .chk div{padding:10px 12px;border-radius:8px;background:var(--soft);font-size:15px;border-inline-start:4px solid var(--line)}
 .itr{padding:14px;border:2px dashed var(--line);border-radius:12px;background:var(--soft)}
 .itr input[type=file]{background:var(--bg)}
+#allOut table{width:100%;border-collapse:collapse}#allOut th,#allOut td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}#allOut td.n{text-align:right;white-space:nowrap}#allOut tr.top td{background:var(--soft);font-weight:700}#allOut .ghost{min-height:34px;padding:4px 10px;font-size:13px}
 .stslot{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:8px}.stslot .h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:6px}.stslot .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.stslot .g{grid-template-columns:1fr}}
 .slot{padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .slot.done{border-color:var(--ok)}
@@ -215,6 +216,8 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
       <p class="note">Sample figures shown. Bounces bank statement upload se apne aap bharte hain.</p>
     </div>
     <div>
+      <button type="button" id="allChk" style="width:100%;margin-bottom:12px;font-size:17px">✔ Eligibility check karein (sabhi products)</button>
+      <div id="allOut" hidden style="margin-bottom:16px"></div>
       <div class="slab" id="slab" aria-live="polite">
         <div class="k" id="rk">Eligible loan amount</div>
         <div class="big" id="ramt">—</div>
@@ -577,6 +580,35 @@ $('mbar').onclick=()=>$('slab').scrollIntoView({behavior:'smooth',block:'start'}
 $('toCase').onclick=()=>{if(window.APP&&window.parent&&window.parent.appNewCase){const r=buildReport();const txt=r.sheets[0].rows.filter(x=>x.length&&x.some(v=>v!==''&&v!=null)).map(x=>x.filter(v=>v!==''&&v!=null).join(': ')).join('\n');window.parent.appNewCase({name:$('custName').value.trim(),prod:({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod]+(ptyp==='od'?'':''),amt:last?.amt||'',cib:last?.cib||'',report:txt});return}resetCase();pendingReport=buildReport();$('cName').value=$('custName').value.trim();$('cAmt').value=last?.amt||'';$('cCib').value=last?.cib||'';$('cProd').value=ptyp==='od'?'Flexi OD / DOD':({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod];show('cases');$('cName').focus()};
 applyVis();if($('ltvp').value===''&&prod!=='hl')setLtvDefault();else $('ltvp').placeholder=prod==='hl'?'RBI: 90% / 80% / 75%':'';renderLoans();setMode(mode);
 
+/* sabhi products ek saath */
+let allRes=null;
+function runAll(){
+  calc();
+  const keep={prod,txn,ptyp,roi:$('roi').value,ten:$('ten').value,ltvp:$('ltvp').value,ptype:$('ptype').value,last};
+  const list=mode==='sal'?['pl','hl','lap']:['bl','hl','lap'],nm={pl:'PL – Salaried',bl:'BL – Business',hl:'Home loan (HL)',lap:'LAP'},out=[];
+  const pv=num('pval');
+  for(const p of list){
+    prod=p;txn='fresh';ptyp='tl';
+    if(p===keep.prod){$('roi').value=keep.roi;$('ten').value=keep.ten;$('ltvp').value=keep.ltvp;$('ptype').value=keep.ptype}
+    else{$('roi').value=PDEF[p].roi;$('ten').value=PDEF[p].ten;if(p==='hl'){$('ptype').value='res';$('ltvp').value=''}else if(p==='lap'){$('ptype').value=keep.prod==='lap'?keep.ptype:(keep.ptype||'res');$('ltvp').value=keep.prod==='lap'?keep.ltvp:LTVT[$('ptype').value]}}
+    calc();const L=last||{};
+    const note=(p==='hl'||p==='lap')&&!pv?'Property value daalein':(L.amt>0?'':'Eligible nahi');
+    out.push({p,name:nm[p],amt:(p==='hl'||p==='lap')&&!pv?0:L.amt||0,emi:L.emi||0,n:L.n,roi:L.roi,lenders:(L.lenders||[]),label:L.label||'',note});
+  }
+  prod=keep.prod;txn=keep.txn;ptyp=keep.ptyp;$('roi').value=keep.roi;$('ten').value=keep.ten;$('ltvp').value=keep.ltvp;$('ptype').value=keep.ptype;applyVis();calc();
+  allRes={at:today(),rows:out};renderAll();
+}
+function renderAll(){
+  const box=$('allOut');if(!allRes){box.hidden=true;return}
+  const r=allRes.rows,best=r.filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt)[0];
+  const odNote=mode==='sal'?'PL':'BL';
+  box.innerHTML=`<h3 style="font-size:18px;margin:0 0 8px">Sabhi products ki eligibility</h3><div class="scroll"><table><thead><tr><th>Product</th><th style="text-align:right">Eligible loan</th><th style="text-align:right">EMI</th><th>Tenure · ROI</th><th></th></tr></thead><tbody>${
+    r.map(x=>`<tr class="${best&&x.p===best.p?'top':''}"><td>${esc(x.name)}${best&&x.p===best.p?' ⭐':''}<br><span class="note">${esc(x.amt>0?x.label.replace(/^.*?· /,''):x.note)}</span>${x.amt>0&&x.lenders.length?`<br><span class="note">Fit: ${esc(x.lenders.slice(0,3).map(l=>String(l).split(' · ')[0]).join(', ')+(x.lenders.length>3?' +'+(x.lenders.length-3):''))}</span>`:''}</td><td class="n">${x.amt>0?esc(lakh(x.amt)):'—'}</td><td class="n">${x.amt>0?esc(inr(Math.round(x.emi))):'—'}</td><td>${x.amt>0?esc(x.n+' m · '+x.roi+'%'):'—'}</td><td><button type="button" class="ghost" data-pick="${x.p}">Dekhein</button></td></tr>`).join('')
+  }</tbody></table></div><p class="note">Flexi OD / DOD: ${odNote}, HL aur LAP mein limit upar wale term loan jitni hi milti hai (product type mein OD/DOD chun kar interest dekhein). Har product apne default ROI aur tenure par nikala hai; aapka chuna product aapke ROI/tenure par. Koi document ya figure badle to button dobara dabayein.</p>`;
+  box.hidden=false}
+$('allChk').onclick=()=>{try{runAll();$('allOut').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){$('eMsg').textContent='Check nahi ho paya: '+(e&&e.message||e)}};
+$('allOut').addEventListener('click',e=>{const p=e.target.dataset.pick;if(!p)return;const v=p==='pl'?'pl-sal':p==='bl'?'bl-bus':p+'-'+mode;$('prod').value=v;$('prod').onchange();setTimeout(()=>$('slab').scrollIntoView({behavior:'smooth',block:'start'}),300)});
+
 /* statement */
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const RX_RET=/RETURN|\bRTN\b|RTN[ _\/-]|BOUNCE|INSUFF|INSUF|FUNDS?\s*INSUF|DISHONOU?R|UNPAID|\bREJECT|EXCEEDS ARRANGEMENT|\bRET\b|CHQ RET|ECS RET|NACH RET|ACH RET/i;
@@ -878,6 +910,7 @@ function buildReport(){
   if(mode!=='sal'&&gstRows.length){const r=[['Month','FY','Turnover (₹)']];gstRows.forEach(g=>r.push([g.mon,g.fy,Math.round(g.t)]));r.push(['Total','',Math.round(gstRows.reduce((s,g)=>s+g.t,0))]);if(gstRows[0].gstin)r.push(['GSTIN',gstRows[0].gstin]);sh.push({name:'GST',rows:r,w:[14,10,16]})}
   if(last&&last.od){const r=[['Saal','Limit shuru','Limit end','Interest / mahina']];last.od.sched.forEach(x=>r.push([x.y,Math.round(x.a),Math.round(x.b),Math.round(x.int)]));sh.push({name:'OD schedule',rows:r,w:[8,16,16,18]})}
   if(mode==='sal'&&((slips||[]).length||(abbRes&&abbRes.salCr&&abbRes.salCr.length))){const r=[['Salary slips'],['Month','Gross','Deductions','Net']];(slips||[]).forEach(x=>r.push([x.k?mLabel(x.k):x.file,x.gross||'',x.ded||'',x.net||'']));r.push([]);r.push(['Bank mein salary credit']);((abbRes&&abbRes.salCr)||[]).forEach(x=>r.push([mLabel(x.k),Math.round(x.v)]));sh.push({name:'Salary',rows:r,w:[18,14,14,14]})}
+  if(allRes){const r=[['Product','Eligible loan (₹)','EMI (₹)','Tenure (months)','ROI %','Note']];allRes.rows.forEach(x=>r.push([x.name,x.amt?Math.round(x.amt):'',x.amt?Math.round(x.emi):'',x.amt?x.n:'',x.amt?x.roi:'',x.amt?x.label:x.note]));sh.push({name:'All products',rows:r,w:[20,16,12,10,8,40]})}
   {const ac=stm.map((x,i)=>[x,i]).filter(([x])=>x);if(ac.length){const r=[['Stmt','Bank','Account number','IFSC','File','ABB (₹)','Inward bounces']];ac.forEach(([x,i])=>r.push([i+1,x.bank||'',x.acno||'',x.ifsc||'',x.name,x.abb?Math.round(x.abb.abb):'',x.sl.filter(l=>l.on&&l.t==='in').length]));sh.push({name:'Bank accounts',rows:r,w:[6,24,22,14,30,14,14]})}}
   if(abbRes&&mode!=='sal'){const r=[['Month','ABB (₹)','Credits (₹)']];abbRes.months.forEach(m=>r.push([mLabel(m.k),Math.round(m.abb),Math.round(m.cr)]));r.push([]);r.push(['ABB (last 6 months)',Math.round(abbRes.abb)]);r.push(['Credit turnover / year',Math.round(abbRes.turn)]);sh.push({name:'Banking',rows:r,w:[24,16,16]})}
   const bl=sLines.filter(x=>x.on&&x.t!=='emi');
@@ -924,7 +957,7 @@ function cfApply(d){
   gstRows=d.gst||[];gstGap=d.gstGap||'';renderGstOut();$('gstF').value='';$('gstMsg').textContent=gstRows.length?gstRows.length+' mahine ke GSTR-3B (saved).':'Pichhle 12 mahine ke GSTR-3B chunein. Turnover khud jud jayega.';
   coDocs=d.coDocs||{slips:[],itr:[],st:null};['coSlipF','coItrF','coStF'].forEach(id=>$(id).value='');$('coSlipMsg').textContent=coDocs.slips.length?coDocs.slips.length+' slip (saved)':'';$('coItrMsg').textContent=coDocs.itr.length?coDocs.itr.length+' ITR (saved)':'';$('coStMsg').textContent=coDocs.st?'Inward bounces: '+coDocs.st.inb+' (saved)':'';
   slips=d.slips||[];$('slipF').value='';$('slipMsg').textContent=slips.length?slips.length+' salary slip (saved).':'';renderSlips();
-  sLines=d.sl||[];abbRes=d.abb||null;stm=[null,null,null,null,null];stShown=1;if(sLines.length||abbRes){const ac=(d.sta||[]).filter(Boolean);stm[0]={name:'Saved: '+((d.stn||[]).filter(Boolean).join(', ')||'statement'),sl:sLines,abb:abbRes,info:'pehle ka result',bank:ac.map(x=>x.bank).filter(Boolean).join(' + '),acno:ac.map(x=>x.acno).filter(Boolean).join(' + ')}};stRender();$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
+  allRes=null;if(typeof renderAll==='function')renderAll();sLines=d.sl||[];abbRes=d.abb||null;stm=[null,null,null,null,null];stShown=1;if(sLines.length||abbRes){const ac=(d.sta||[]).filter(Boolean);stm[0]={name:'Saved: '+((d.stn||[]).filter(Boolean).join(', ')||'statement'),sl:sLines,abb:abbRes,info:'pehle ka result',bank:ac.map(x=>x.bank).filter(Boolean).join(' + '),acno:ac.map(x=>x.acno).filter(Boolean).join(' + ')}};stRender();$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
   $('cibF').value='';$('cibMsg').textContent='Upload karne par neeche ki loan list badal jayegi.';
   fields.forEach(i=>{if(d.f&&d.f[i.id]!=null)i.value=d.f[i.id]});store.set('ac_inputs',Object.fromEntries(fields.map(i=>[i.id,i.value])));
   applyVis();setMode(d.mode||'sal');}
