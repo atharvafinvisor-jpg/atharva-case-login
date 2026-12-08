@@ -146,6 +146,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
               <div class="stat"><span>Return charges</span><b id="sChg">0</b></div>
               <div class="stat"><span>EMI / NACH debits</span><b id="sEmi">0</b></div>
             </div>
+            <div id="bList"></div>
             <div id="salBox" hidden><h3 style="font-size:16px;margin:6px 0">Salary credits</h3><div class="scroll"><table><thead><tr><th>Month</th><th style="text-align:right">Salary credit</th></tr></thead><tbody id="scRows"></tbody></table></div><p class="note" id="scNote"></p></div>
             <div id="abbBox" hidden><h3 style="font-size:16px;margin:6px 0">Banking summary</h3>
               <div class="stats" style="margin:8px 0"><div class="stat hot"><span>ABB</span><b id="aAbb">—</b></div><div class="stat"><span>Credits / saal</span><b id="aTurn">—</b></div><div class="stat"><span>Mahine</span><b id="aMon">—</b></div><div class="stat"><span>Min balance</span><b id="aMin">—</b></div></div>
@@ -675,12 +676,16 @@ function renderAbb(){
   $('aRows').innerHTML=r.months.map(m=>`<tr><td>${esc(mLabel(m.k))}${m.pts<4?' <span class="note">(adhoora)</span>':''}</td><td class="n">${esc(inr(m.abb))}</td><td class="n">${esc(inr(m.cr))}</td></tr>`).join('');
 }
 function renderS(){
+  {const ib=sLines.map((x,i)=>[x,i]).filter(([x])=>x.t==='in'),multi=stm.filter(Boolean).length>1;
+   const amtOf=l=>{const m=l.replace(RX_DATE,'').match(/\d[\d,]*\.\d{2}/);return m?'₹'+m[0]:''};
+   $('bList').innerHTML=ib.length?`<h3 style="font-size:16px;margin:4px 0 6px">Inward bounce entries (${ib.filter(([x])=>x.on).length})</h3><div class="scroll"><table><thead><tr><th>Date</th><th style="text-align:right">Amount</th><th>Entry</th><th></th></tr></thead><tbody>${ib.map(([x,i])=>`<tr style="${x.on?'':'opacity:.45;text-decoration:line-through'}"><td style="white-space:nowrap">${esc(x.d||'—')}${multi&&x.a?'<br><span class="note">Stmt '+x.a+'</span>':''}</td><td class="n">${esc(amtOf(x.l))}</td><td>${esc(x.l)}</td><td><button type="button" class="ghost sm" data-bt="${i}" style="min-height:32px;padding:2px 8px;font-size:12px">${x.on?'Bounce nahi hai':'Wapas ginein'}</button></td></tr>`).join('')}</tbody></table></div><p class="note">Galat entry ho to "Bounce nahi hai" dabayein; ginti aur eligibility apne aap badal jaayegi.</p>`:''}
   const on=sLines.filter(x=>x.on),cnt=t=>on.filter(x=>x.t===t).length;
   $('sIn').textContent=cnt('in');$('sOutw').textContent=cnt('out');$('sChg').textContent=cnt('chg');$('sEmi').textContent=cnt('emi');
   const f=$('flt').value,names={in:'Inward bounce',out:'Outward return',chg:'Return charge',emi:'EMI / NACH'};
   const list=sLines.map((x,i)=>[x,i]).filter(([x])=>!f||x.t===f);
   $('sRows').innerHTML=list.length?list.map(([x,i])=>`<tr><td><input type="checkbox" data-i="${i}" ${x.on?'checked':''} style="width:22px;min-height:22px" aria-label="Count this line"></td><td><span class="tag ${x.t}">${names[x.t]}</span></td><td style="white-space:nowrap">${esc(x.d)}${x.a&&stm.filter(Boolean).length>1?'<br><span class="note">Stmt '+x.a+'</span>':''}</td><td>${esc(x.l)}</td></tr>`).join(''):'<tr><td colspan="4">No matching lines.</td></tr>';
 }
+$('bList').addEventListener('click',e=>{const i=e.target.dataset.bt;if(i==null)return;sLines[+i].on=!sLines[+i].on;renderS();applyStmt()});
 $('sRows').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){sLines[i].on=e.target.checked;renderS();applyStmt()}});
 function salAvg(){const sc=(abbRes&&abbRes.salCr||[]).slice(-3);return sc.length?sc.reduce((a,x)=>a+x.v,0)/sc.length:0}
 function applyStmt(){$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;
