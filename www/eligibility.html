@@ -128,7 +128,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
       <div style="margin-bottom:14px"><label for="custName">Customer ka naam</label><input id="custName" placeholder="e.g. Ramesh Patel" autocomplete="off"></div>
       <form class="f" id="ef" onsubmit="return false">
         <div class="m-sal w sec"><h3>1 · Salary slip</h3><p class="note">Last 3 mahine ki salary slip (PDF). Net salary apne aap bharegi.</p></div>
-        <div class="m-sal w itr"><label for="slipF">Salary slips upload (1–3 ek saath)</label><input type="file" id="slipF" accept=".pdf,.txt" multiple><div style="margin-top:8px"><input id="slipPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="slipMsg" aria-live="polite"></p><div id="slipOut"></div></div>
+        <div class="m-sal w itr"><label for="slipF">Salary slips upload (1–3 ek saath) — PDF, photo ya screenshot</label><input type="file" id="slipF" accept=".pdf,.txt,image/*" multiple><div style="margin-top:8px"><input id="slipPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="slipMsg" aria-live="polite"></p><div id="slipOut"></div></div>
         <div class="m-sal"><label for="sal">Net monthly salary (₹)</label><input id="sal" inputmode="numeric" value="65000"></div>
         <div class="m-sal"><label for="foir">FOIR %</label><input id="foir" inputmode="decimal" value="70"></div>
         <div class="m-sal w sec"><h3>2 · Bank statement (salary account)</h3><p class="note">Bounces aur salary credit check ke liye.</p></div>
@@ -182,7 +182,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
         <div class="w sec"><h3>Co-applicant</h3><p class="note">Pati/patni, pita/putra ki income jodne ke liye. Unke chal rahe loans ki EMI alag daalein.</p></div>
         <div><label for="coType">Co-applicant</label><select id="coType"><option value="none">Nahi hai</option><option value="sal">Salaried</option><option value="bus">Business (ITR)</option></select></div>
         <div class="m-co"><label for="coName">Naam / rishta</label><input id="coName" placeholder="e.g. Sunita (wife)"></div>
-        <div class="m-co m-cosal w itr"><label for="coSlipF">Co-applicant salary slips (1–3)</label><input type="file" id="coSlipF" accept=".pdf,.txt" multiple><p class="note" id="coSlipMsg" aria-live="polite"></p></div>
+        <div class="m-co m-cosal w itr"><label for="coSlipF">Co-applicant salary slips (1–3) — PDF, photo ya screenshot</label><input type="file" id="coSlipF" accept=".pdf,.txt,image/*" multiple><p class="note" id="coSlipMsg" aria-live="polite"></p></div>
         <div class="m-co m-cobus w itr"><label for="coItrF">Co-applicant ITR / computation (1–3 saal ek saath)</label><input type="file" id="coItrF" accept=".pdf,.txt" multiple><p class="note" id="coItrMsg" aria-live="polite"></p></div>
         <div class="m-co w itr"><label for="coStF" id="coStL">Co-applicant bank statement</label><input type="file" id="coStF" accept=".pdf,.txt,.csv"><div style="margin-top:8px"><input id="coPw" type="password" autocomplete="off" placeholder="PDF password, if any (teeno files ke liye)"></div><p class="note" id="coStMsg" aria-live="polite"></p></div>
         <div class="m-co m-cosal"><label for="coSal">Net monthly salary (₹)</label><input id="coSal" inputmode="numeric" value=""></div>
@@ -604,7 +604,8 @@ function renderAll(){
   const box=$('allOut');if(!allRes){box.hidden=true;return}
   const r=allRes.rows,best=r.filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt)[0];
   const odNote=mode==='sal'?'PL':'BL';
-  box.innerHTML=`<h3 style="font-size:18px;margin:0 0 8px">Sabhi products ki eligibility</h3><div class="scroll"><table><thead><tr><th>Product</th><th style="text-align:right">Eligible loan</th><th style="text-align:right">EMI</th><th>Tenure · ROI</th><th></th></tr></thead><tbody>${
+  const bn=num('bnc'),cb=num('cib'),lb=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.slice(-6).includes(k))).length;
+  box.innerHTML=`<h3 style="font-size:18px;margin:0 0 8px">Sabhi products ki eligibility</h3><div class="chk" style="margin-bottom:8px"><div class="${bn===0?'ok':bn<=2?'warn':'bad'}">Bank statement inward bounces (6 mahine): <b>${bn}</b></div><div class="${lb===0?'ok':'warn'}">Loan EMI bounce (CIBIL, 6 mahine): <b>${lb}</b></div>${cb?`<div class="${cb>=750?'ok':cb>=700?'warn':'bad'}">CIBIL: <b>${cb}</b></div>`:''}</div><div class="scroll"><table><thead><tr><th>Product</th><th style="text-align:right">Eligible loan</th><th style="text-align:right">EMI</th><th>Tenure · ROI</th><th></th></tr></thead><tbody>${
     r.map(x=>`<tr class="${best&&x.p===best.p?'top':''}"><td>${esc(x.name)}${best&&x.p===best.p?' ⭐':''}<br><span class="note">${esc(x.amt>0?x.label.replace(/^.*?· /,''):x.note)}</span>${x.amt>0&&x.lenders.length?`<br><span class="note">Fit: ${esc(x.lenders.slice(0,3).map(l=>String(l).split(' · ')[0]).join(', ')+(x.lenders.length>3?' +'+(x.lenders.length-3):''))}</span>`:''}</td><td class="n">${x.amt>0?esc(lakh(x.amt)):'—'}</td><td class="n">${x.amt>0?esc(inr(Math.round(x.emi))):'—'}</td><td>${x.amt>0?esc(x.n+' m · '+x.roi+'%'):'—'}</td><td><button type="button" class="ghost" data-pick="${x.p}">Dekhein</button></td></tr>`).join('')
   }</tbody></table></div><p class="note">Flexi OD / DOD: ${odNote}, HL aur LAP mein limit upar wale term loan jitni hi milti hai (product type mein OD/DOD chun kar interest dekhein). Har product apne default ROI aur tenure par nikala hai; aapka chuna product aapke ROI/tenure par. Koi document ya figure badle to button dobara dabayein.</p>`;
   box.hidden=false}
@@ -810,6 +811,15 @@ try{const sb=localStorage.getItem('ac_basis');if(sb)$('itrBasis').value=sb}catch
 
 /* salary slips */
 var slips=[];
+/* photo / screenshot / scanned PDF: OCR */
+const loadOcr=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Photo padhne wali library load nahi hui (internet check karein)'));document.head.appendChild(sc)});
+async function ocrImg(src,msg,label){await loadOcr();const r=await Tesseract.recognize(src,'eng',{logger:m=>{if(m.status==='recognizing text'&&msg)msg.textContent=(label||'Photo')+' padh raha hoon… '+Math.round(m.progress*100)+'%'}});return r.data.text.split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)}
+async function ocrPdf(file,pw,msg){const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),password:pw||undefined}).promise;const out=[];
+  for(let p=1;p<=Math.min(doc.numPages,3);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:2.5}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;out.push(...await ocrImg(cv,msg,file.name+' page '+p))}return out}
+async function readDoc(file,pw,msg){
+  if(/^image\//.test(file.type)||/\.(png|jpe?g|webp|bmp|gif|heic)$/i.test(file.name))return await ocrImg(file,msg,file.name);
+  if(/\.pdf$/i.test(file.name)){if(!window.pdfjsLib)throw new Error('PDF reader load nahi hua');let l=await readPdf(file,pw,msg);if(l.join('').replace(/\s/g,'').length<50)l=await ocrPdf(file,pw,msg);return l}
+  return (await file.text()).split(/\r?\n/)}
 function parseSlip(lines){
   const get=rx=>{for(let i=0;i<lines.length;i++)if(rx.test(lines[i])){const v=amtIn(lines[i].split(rx).pop()||'')??amtIn(lines[i+1]||'');if(v!=null&&v>0)return v}return 0};
   const net=get(/net\s*(pay(able)?|salary|amount(\s*payable)?|take\s*home)|take\s*home|amount\s*(credited|payable)/i);
@@ -827,8 +837,8 @@ function renderSlips(){
 }
 async function runSlips(){
   const fs=[...$('slipF').files];if(!fs.length)return;const msg=$('slipMsg');slips=[];const bad=[];
-  for(const f of fs){try{const lines=/\.pdf$/i.test(f.name)?(window.pdfjsLib?await readPdf(f,$('slipPw').value,msg):(()=>{throw new Error('PDF reader load nahi hua')})()):(await f.text()).split(/\r?\n/);
-      if(lines.join('').replace(/\s/g,'').length<50){bad.push(f.name+' (scan)');continue}const r=parseSlip(lines);r.file=f.name;slips.push(r)}
+  for(const f of fs){try{const lines=await readDoc(f,$('slipPw').value,msg);
+      if(lines.join('').replace(/\s/g,'').length<30){bad.push(f.name+' (text nahi mila)');continue}const r=parseSlip(lines);r.file=f.name;slips.push(r)}
     catch(e){bad.push(f.name+(e&&e.name==='PasswordException'?' (password)':''))}}
   const nets=slips.map(x=>x.net).filter(Boolean);
   if(nets.length){$('sal').value=Math.round(nets.reduce((a,b)=>a+b,0)/nets.length);$('sal').dispatchEvent(new Event('input'))}
@@ -838,7 +848,7 @@ async function runSlips(){
 $('slipF').onchange=runSlips;$('slipPw').addEventListener('change',()=>{if($('slipF').files.length)runSlips()});
 /* co-applicant documents */
 var coDocs={slips:[],itr:[],st:null};
-async function coRead(f,msg){if(/\.pdf$/i.test(f.name)){if(!window.pdfjsLib)throw new Error('PDF reader load nahi hua');return await readPdf(f,$('coPw').value,msg)}return (await f.text()).split(/\r?\n/)}
+async function coRead(f,msg){return await readDoc(f,$('coPw').value,msg)}
 const coErr=(f,e)=>f.name+(e&&e.name==='PasswordException'?' (password)':'');
 $('coSlipF').onchange=async()=>{const msg=$('coSlipMsg'),out=[],bad=[];for(const f of $('coSlipF').files){try{const l=await coRead(f,msg);const r=parseSlip(l);r.file=f.name;out.push(r)}catch(e){bad.push(coErr(f,e))}}
   coDocs.slips=out;const n=out.map(x=>x.net).filter(Boolean);if(n.length){$('coSal').value=Math.round(n.reduce((a,b)=>a+b,0)/n.length);$('coSal').dispatchEvent(new Event('input'))}
