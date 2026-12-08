@@ -573,6 +573,7 @@ function calc(){
     else c.push(['warn','Salary account ka statement upload nahi hua — bounce check baaki.'])}
   else if(!abbRes)c.push(['warn','Bank statement upload nahi hua — bounce aur ABB check baaki.']);
   if(mode==='sal'&&num('sal')<25000)c.push(['warn','Salary below ₹25,000: few lenders for PL.']);
+  if(mode==='sal'&&num('sal')>1000000)c.push(['bad','Net salary '+inr(num('sal'))+' mahina likhi hai — ye MONTHLY salary honi chahiye, saal ki nahi. Check karein.']);
   $('rchk').innerHTML=c.map(x=>`<div class="${x[0]}">${esc(x[1])}</div>`).join('');
   last={amt,emi,n,roi,cib,bnc,label,prod,txn,ltvTxt,bt,od,coCap};
   if(window._cfReady)cfAuto();
@@ -828,14 +829,16 @@ async function readDoc(file,pw,msg){
   if(/\.pdf$/i.test(file.name)){if(!window.pdfjsLib)throw new Error('PDF reader load nahi hua');let l=await readPdf(file,pw,msg);if(l.join('').replace(/\s/g,'').length<50)l=await ocrPdf(file,pw,msg);return l}
   return (await file.text()).split(/\r?\n/)}
 function parseSlip(lines){
-  const get=rx=>{for(let i=0;i<lines.length;i++)if(rx.test(lines[i])){const v=amtIn(lines[i].split(rx).pop()||'')??amtIn(lines[i+1]||'');if(v!=null&&v>0)return v}return 0};
+  const first=l=>{const t=String(l||'').replace(/\([^)]*\)/g,' ').replace(/\b(19|20)\d\d\s*-\s*\d{2,4}\b/g,' ');const m=t.match(/\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d{3,9}(?:\.\d{1,2})?/);return m?parseFloat(m[0].replace(/,/g,'')):null};
+  const get=rx=>{for(let i=0;i<lines.length;i++)if(rx.test(lines[i])){const rest=lines[i].split(rx).pop()||'';const v=first(rest)??first(lines[i+1]);if(v!=null&&v>0)return v}return 0};
   const net=get(/net\s*(pay(able)?|salary|amount(\s*payable)?|take\s*home)|take\s*home|amount\s*(credited|payable)/i);
   const gross=get(/gross\s*(earnings?|salary|pay|total)|total\s*(earnings?|gross)/i);
   const ded=get(/total\s*deductions?/i);
   const t=lines.join(' ');const mm=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,'\-\/]*(20\d\d|\d\d)\b/i);
   const k=mm?((+mm[2]<100?2000+ +mm[2]:+mm[2])+'-'+String(MON3[mm[1].toLowerCase().slice(0,3)]+1).padStart(2,'0')):'';
   const emp=(lines.find(l=>/(pvt|private|ltd|limited|llp|india|technologies|services|bank|corporation|government|govt)/i.test(l)&&l.length<70)||'').trim();
-  return {net:net||(gross&&ded?gross-ded:0),gross,ded,k,emp};
+  let n=net||(gross&&ded?gross-ded:0);if(gross&&n>gross)n=ded?gross-ded:0;
+  return {net:n,gross,ded,k,emp};
 }
 function renderSlips(){
   if(!slips.length){$('slipOut').innerHTML='';return}
@@ -976,7 +979,7 @@ function cfApply(d){
   gstRows=d.gst||[];gstGap=d.gstGap||'';renderGstOut();$('gstF').value='';$('gstMsg').textContent=gstRows.length?gstRows.length+' mahine ke GSTR-3B (saved).':'Pichhle 12 mahine ke GSTR-3B chunein. Turnover khud jud jayega.';
   coDocs=d.coDocs||{slips:[],itr:[],st:null};['coSlipF','coItrF','coStF'].forEach(id=>$(id).value='');$('coSlipMsg').textContent=coDocs.slips.length?coDocs.slips.length+' slip (saved)':'';$('coItrMsg').textContent=coDocs.itr.length?coDocs.itr.length+' ITR (saved)':'';$('coStMsg').textContent=coDocs.st?'Inward bounces: '+coDocs.st.inb+' (saved)':'';
   slips=d.slips||[];$('slipF').value='';$('slipMsg').textContent=slips.length?slips.length+' salary slip (saved).':'';renderSlips();
-  allRes=d.all||null;if(typeof renderAll==='function')renderAll();sLines=d.sl||[];abbRes=d.abb||null;stm=[null,null,null,null,null];stShown=1;if(sLines.length||abbRes){const ac=(d.sta||[]).filter(Boolean);stm[0]={name:'Saved: '+((d.stn||[]).filter(Boolean).join(', ')||'statement'),sl:sLines,abb:abbRes,info:'pehle ka result',bank:ac.map(x=>x.bank).filter(Boolean).join(' + '),acno:ac.map(x=>x.acno).filter(Boolean).join(' + ')}};stRender();$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
+  allRes=d.all||null;if(typeof renderAll==='function')renderAll();sLines=d.sl||[];abbRes=d.abb||null;stm=[null,null,null,null,null];stShown=1;if(sLines.length||abbRes){const ac=(d.sta||[]).filter(Boolean);stm[0]={name:'Saved: '+((d.stn||[]).filter(Boolean).map(x=>String(x).replace(/^(Saved: )+/,'')).join(', ')||'statement'),sl:sLines,abb:abbRes,info:'pehle ka result',bank:ac.map(x=>x.bank).filter(Boolean).join(' + '),acno:ac.map(x=>x.acno).filter(Boolean).join(' + ')}};stRender();$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
   $('cibF').value='';$('cibMsg').textContent='Upload karne par neeche ki loan list badal jayegi.';
   fields.forEach(i=>{if(d.f&&d.f[i.id]!=null)i.value=d.f[i.id]});store.set('ac_inputs',Object.fromEntries(fields.map(i=>[i.id,i.value])));
   applyVis();setMode(d.mode||'sal');}
