@@ -1,4 +1,4 @@
-import { firebaseConfig, ADMIN_EMAILS, TEAM_LEADERS } from './firebase-config.js';
+import { firebaseConfig, ADMIN_EMAILS, TEAM_LEADERS } from './firebase-config.js?v=crm1';
 
 const V = '10.12.2', G = 'https://www.gstatic.com/firebasejs/' + V + '/';
 const $ = id => document.getElementById(id);
