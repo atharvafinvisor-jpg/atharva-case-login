@@ -151,7 +151,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
             <div id="emiBox"></div>
             <div id="salBox" hidden><h3 style="font-size:16px;margin:6px 0">Salary credits</h3><div class="scroll"><table><thead><tr><th>Month</th><th style="text-align:right">Salary credit</th></tr></thead><tbody id="scRows"></tbody></table></div><p class="note" id="scNote"></p></div>
             <div id="abbBox" hidden><h3 style="font-size:16px;margin:6px 0">Banking summary</h3>
-              <div class="stats" style="margin:8px 0"><div class="stat hot"><span>ABB</span><b id="aAbb">—</b></div><div class="stat"><span>Credits / saal</span><b id="aTurn">—</b></div><div class="stat"><span>Mahine</span><b id="aMon">—</b></div><div class="stat"><span>Min balance</span><b id="aMin">—</b></div></div>
+              <div class="stats" style="margin:8px 0"><div class="stat hot"><span>ABB 3 mahine</span><b id="aAbb3">—</b></div><div class="stat hot"><span>ABB 6 mahine</span><b id="aAbb">—</b></div><div class="stat"><span>Credits / saal</span><b id="aTurn">—</b></div><div class="stat"><span>Mahine</span><b id="aMon">—</b></div><div class="stat"><span>Min balance</span><b id="aMin">—</b></div></div>
               <div class="scroll"><table><thead><tr><th>Month</th><th style="text-align:right">ABB</th><th style="text-align:right">Credits</th></tr></thead><tbody id="aRows"></tbody></table></div>
               <p class="note">ABB = har mahine 5, 10, 15, 20, 25 aur aakhri tareekh ka balance. Credits balance badhne se gine gaye.</p>
               <button type="button" id="useAbb" hidden>use</button></div>
@@ -458,7 +458,7 @@ function lenderFit(ctx){
     if(ctx.cib&&ctx.cib<p.cib)why.push('CIBIL '+p.cib+'+ chahiye');
     if(ctx.bnc>p.bnc)why.push('inward bounce max '+p.bnc);
     if(loanB6>p.lb)why.push(p.lb?'loan bounce max '+p.lb+' (6m)':'6 mahine mein loan bounce nahi chalega');
-    if(mode==='sal'){const s=num('sal');if(s<p.sal)why.push('min salary '+inr(p.sal));amt=fit(s*p.foir/100-ctx.obl,Infinity,ctx.roi,ctx.n).amt;if(prod==='hl'||prod==='lap')amt=Math.min(amt,ltvCap().cap,ctx.bt?Infinity:Infinity);if(ctx.bt)amt=amt>=ctx.bt.pos?Math.min(amt,ctx.amt):0;}
+    if(mode==='sal'){const s0=num('sal'),sb=abbRes?Math.round(salAvg()):0,s=sb&&s0?Math.min(s0,sb):(s0||sb);if(s<p.sal)why.push('min salary '+inr(p.sal));amt=fit(s*p.foir/100-ctx.obl,prod==='pl'?Math.min(30*s,5000000):Infinity,ctx.roi,ctx.n).amt;if(prod==='hl'||prod==='lap')amt=Math.min(amt,ltvCap().cap,ctx.bt?Infinity:Infinity);if(ctx.bt)amt=amt>=ctx.bt.pos?Math.min(amt,ctx.amt):0;}
     else{if(turnL&&turnL<p.minT)why.push('min turnover '+p.minT+' L');amt=ctx.amt;}
     if(amt<=0)why.push('EMI capacity nahi bachi');
     return {p,amt,why};});
@@ -506,8 +506,11 @@ function calc(){
   const ct=$('coType').value,coCap=ct==='sal'?Math.max(0,num('coSal')*num('foir')/100-num('coObl')):ct==='bus'?Math.max(0,Math.max(num('coItr')/12*num('dscr'),num('coAbb')/(num('abbx')||1.5))-num('coObl')):0;
   let n=Math.max(1,num('ten')),rows=[],amt=0,emi=0,label,progs=[],nCut='';
   if(sec&&age){const ret=mode==='sal'?60:65,mx=Math.max(12,(ret-age)*12);if(n>mx){nCut='Tenure '+n+' se '+mx+' months kiya (age '+ret+' tak).';n=mx}}
-  if(mode==='sal'){const s=num('sal'),f=num('foir');({amt,emi}=fit(s*f/100-obl+coCap,Infinity,roi,n));label='Salaried · FOIR '+f+'%';
-    rows=[['Net salary',inr(s)],['Allowed total EMI ('+f+'%)',inr(s*f/100)],['Less existing EMIs',inr(obl)]];if(coCap)rows.push(['Co-applicant se EMI capacity','+'+inr(coCap)]);$('rprog').innerHTML='';}
+  if(mode==='sal'){const s0=num('sal'),f=num('foir'),sb=(typeof salAvg==='function'&&abbRes)?Math.round(salAvg()):0,s=sb&&s0?Math.min(s0,sb):(s0||sb);
+    const plCap=prod==='pl'?Math.min(30*s,5000000):Infinity;
+    ({amt,emi}=fit(s*f/100-obl+coCap,plCap,roi,n));label='Salaried · FOIR '+f+'%';
+    rows=[['Net salary (mahina)',inr(s)+(sb&&s0&&sb!==s0?' — slip '+inr(s0)+' / bank '+inr(sb)+', jo kam wahi li':'')],['Allowed total EMI ('+f+'%)',inr(s*f/100)],['Less existing EMIs',inr(obl)]];
+    if(prod==='pl'&&isFinite(plCap))rows.push(['PL max limit (30× salary, max ₹50 L)',inr(plCap)]);if(coCap)rows.push(['Co-applicant se EMI capacity','+'+inr(coCap)]);$('rprog').innerHTML='';}
   else{
     const np=num('np'),dep=num('dep'),it=num('intr'),rm=num('rem'),k=num('dscr'),cash=(np+dep+it+rm)/12;
     const g=num('gstT'),gp=num('gstp'),abb=num('abb'),x=num('abbx')||1,t=num('turn'),tp=num('turnp');
@@ -610,7 +613,7 @@ function renderAll(){
   const r=allRes.rows,best=r.filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt)[0];
   const odNote=mode==='sal'?'PL':'BL';
   const bn=num('bnc'),cb=num('cib'),lb=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.slice(-6).includes(k))).length;
-  box.innerHTML=`<h3 style="font-size:18px;margin:0 0 8px">Sabhi products ki eligibility</h3><div class="chk" style="margin-bottom:8px"><div class="${bn===0?'ok':bn<=2?'warn':'bad'}">Bank statement inward bounces (6 mahine): <b>${bn}</b></div><div class="${lb===0?'ok':'warn'}">Loan EMI bounce (CIBIL, 6 mahine): <b>${lb}</b></div>${abbRes?`<div class="ok">ABB (6 mahine): <b>${esc(inr(Math.round(abbRes.abb)))}</b></div>`:''}${emiRes&&emiRes.loans.length?`<div class="${emiRes.bncMonths.length?'bad':'ok'}">Statement EMIs: <b>${emiRes.loans.length} loan · ${esc(inr(Math.round(emiRes.total)))}/mahina</b>${emiRes.bncMonths.length?' · bounce mahine: '+esc(emiRes.bncMonths.map(k=>mLabel(k)).join(', ')):''}</div>`:''}<div class="ok">Existing EMI (obligation): <b>${esc(inr(num('obl')))}</b></div>${cb?`<div class="${cb>=750?'ok':cb>=700?'warn':'bad'}">CIBIL: <b>${cb}</b></div>`:''}</div><div class="scroll"><table><thead><tr><th>Product</th><th style="text-align:right">Eligible loan</th><th style="text-align:right">EMI</th><th>Tenure · ROI</th><th></th></tr></thead><tbody>${
+  box.innerHTML=`<h3 style="font-size:18px;margin:0 0 8px">Sabhi products ki eligibility</h3><div class="chk" style="margin-bottom:8px"><div class="${bn===0?'ok':bn<=2?'warn':'bad'}">Bank statement inward bounces (6 mahine): <b>${bn}</b></div><div class="${lb===0?'ok':'warn'}">Loan EMI bounce (CIBIL, 6 mahine): <b>${lb}</b></div>${abbRes?`<div class="ok">ABB — 3 mahine: <b>${esc(inr(Math.round(abbRes.months.slice(-3).reduce((a,m)=>a+m.abb,0)/Math.max(1,abbRes.months.slice(-3).length))))}</b> · 6 mahine: <b>${esc(inr(Math.round(abbRes.abb)))}</b></div>`:''}${emiRes&&emiRes.loans.length?`<div class="${emiRes.bncMonths.length?'bad':'ok'}">Statement EMIs: <b>${emiRes.loans.length} loan · ${esc(inr(Math.round(emiRes.total)))}/mahina</b>${emiRes.bncMonths.length?' · bounce mahine: '+esc(emiRes.bncMonths.map(k=>mLabel(k)).join(', ')):''}</div>`:''}<div class="ok">Existing EMI (obligation): <b>${esc(inr(num('obl')))}</b></div>${cb?`<div class="${cb>=750?'ok':cb>=700?'warn':'bad'}">CIBIL: <b>${cb}</b></div>`:''}</div><div class="scroll"><table><thead><tr><th>Product</th><th style="text-align:right">Eligible loan</th><th style="text-align:right">EMI</th><th>Tenure · ROI</th><th></th></tr></thead><tbody>${
     r.map(x=>`<tr class="${best&&x.p===best.p?'top':''}"><td>${esc(x.name)}${best&&x.p===best.p?' ⭐':''}<br><span class="note">${esc(x.amt>0?x.label.replace(/^.*?· /,''):x.note)}</span>${x.amt>0&&x.lenders.length?`<br><span class="note">Fit: ${esc(x.lenders.slice(0,3).map(l=>String(l).split(' · ')[0]).join(', ')+(x.lenders.length>3?' +'+(x.lenders.length-3):''))}</span>`:''}</td><td class="n">${x.amt>0?esc(lakh(x.amt)):'—'}</td><td class="n">${x.amt>0?esc(inr(Math.round(x.emi))):'—'}</td><td>${x.amt>0?esc(x.n+' m · '+x.roi+'%'):'—'}</td><td><button type="button" class="ghost" data-pick="${x.p}">Dekhein</button></td></tr>`).join('')
   }</tbody></table></div><p class="note">Flexi OD / DOD: ${odNote}, HL aur LAP mein limit upar wale term loan jitni hi milti hai (product type mein OD/DOD chun kar interest dekhein). Har product apne default ROI aur tenure par nikala hai; aapka chuna product aapke ROI/tenure par. Koi document ya figure badle to button dobara dabayein.</p>`;
   box.hidden=false}
@@ -677,7 +680,7 @@ var abbRes=null;
 function renderAbb(){
   const r=abbRes;$('abbBox').hidden=!r;$('salBox').hidden=!r||mode!=='sal';if(!r)return;
   const sc=r.salCr||[];$('scRows').innerHTML=sc.length?sc.map(x=>`<tr><td>${esc(mLabel(x.k))}</td><td class="n">${esc(inr(x.v))}</td></tr>`).join(''):'<tr><td colspan="2">Statement mein "SALARY" wala credit nahi mila.</td></tr>';$('scNote').textContent=sc.length?'Average (last 3): '+inr(salAvg()):'';
-  $('aAbb').textContent=lakh(r.abb);$('aTurn').textContent=lakh(r.turn);$('aMon').textContent=r.months.length;$('aMin').textContent=lakh(r.min);
+  {const m3=r.months.slice(-3);$('aAbb3').textContent=m3.length?lakh(m3.reduce((a,m)=>a+m.abb,0)/m3.length):'—'}$('aAbb').textContent=lakh(r.abb);$('aTurn').textContent=lakh(r.turn);$('aMon').textContent=r.months.length;$('aMin').textContent=lakh(r.min);
   $('aRows').innerHTML=r.months.map(m=>`<tr><td>${esc(mLabel(m.k))}${m.pts<4?' <span class="note">(adhoora)</span>':''}</td><td class="n">${esc(inr(m.abb))}</td><td class="n">${esc(inr(m.cr))}</td></tr>`).join('');
 }
 function renderS(){
