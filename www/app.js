@@ -37,13 +37,15 @@ let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = []
 async function onUser(u) {
   unsub.forEach(f => f()); unsub = []; user = u; me = null; cases = []; users = [];
   show('boot', false);
-  if (!u) { show('main', false); show('pending', false); show('sheet', false); $('af').reset(); go('cases'); show('auth', true); return }
+  window.APP_OK = false;
+  if (!u) { $('v-elig').innerHTML = ''; show('main', false); show('pending', false); show('sheet', false); $('af').reset(); go('cases'); show('auth', true); return }
   show('auth', false);
   try {
     const ref = F.doc(db, 'users', u.uid);
     let snap = await F.getDoc(ref);
     if (!snap.exists()) {
       const isAdmin = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((u.email || '').toLowerCase());
+      if (!isAdmin) { const em = u.email; await F.signOut(auth); $('aMsg').className = 'msg err'; $('aMsg').textContent = em + ' Atharva Finvisor team mein registered nahi hai. Admin se account banwayein.'; return }
       const p = JSON.parse(localStorage.getItem('pendingProfile') || '{}');
       await F.setDoc(ref, { name: p.name || u.email.split('@')[0], mobile: p.mobile || '', email: u.email, role: isAdmin ? 'admin' : 'pending', active: isAdmin, tl: '', createdAt: Date.now() });
       localStorage.removeItem('pendingProfile');
@@ -56,6 +58,7 @@ async function onUser(u) {
 function route() {
   const ok = me && me.active && me.role !== 'pending';
   show('pending', !ok); show('main', !!ok);
+  window.APP_OK = !!ok;
   if (!ok) { $('pendMsg').textContent = me && me.role !== 'pending' && !me.active ? 'Aapka account inactive hai. Admin se baat karein.' : 'Aapka account ban gaya hai. Admin ke approve karte hi app khul jayega.'; return }
   $('meChip').textContent = me.name + ' · ' + ROLE[me.role];
   show('navTeam', me.role === 'admin' || me.role === 'tl');
@@ -77,7 +80,7 @@ function listen() {
 /* ---------- auth screen ---------- */
 let upMode = false;
 const setUp = m => { upMode = m; $('sIn').setAttribute('aria-pressed', !m); $('sUp').setAttribute('aria-pressed', m); show('upOnly', m); $('aGo').textContent = m ? 'Account banayein' : 'Login'; $('aPass').autocomplete = m ? 'new-password' : 'current-password'; $('aMsg').textContent = '' };
-$('sIn').onclick = () => setUp(false); $('sUp').onclick = () => setUp(true);
+$('sIn').onclick = () => setUp(false); $('sUp').onclick = () => setUp(false);
 $('af').addEventListener('submit', async e => {
   e.preventDefault(); const em = $('aEmail').value.trim(), pw = $('aPass').value, msg = $('aMsg'); msg.className = 'msg'; msg.textContent = 'Ruko…';
   try {
@@ -175,7 +178,8 @@ $('cf').addEventListener('submit', async e => {
 function renderTeam() {
   if (!me || (me.role !== 'admin' && me.role !== 'tl')) return;
   const isA = me.role === 'admin';
-  $('teamNote').textContent = isA ? 'Naye account yahan approve karein aur role / team leader chunein.' : 'Aapki team (sirf dekh sakte hain; badlaav Admin karega).';
+  show('addBox', isA); if (isA) fillTl();
+  $('teamNote').textContent = isA ? 'Sirf yahan banaye gaye accounts hi app mein login kar sakte hain. Role / team leader badalne ya kisi ko band karne ke liye uske card par jaayein.' : 'Aapki team (sirf dekh sakte hain; badlaav Admin karega).';
   const pend = users.filter(u => u.role === 'pending');
   $('pendList').innerHTML = isA && pend.length ? '<h3 style="margin:8px 0">Approval baaki (' + pend.length + ')</h3>' + pend.map(u => userCard(u, true)).join('') : '';
   const list = users.filter(u => u.role !== 'pending' && (isA || u.tl === me.name || u.uid === me.uid)).sort((a, b) => (a.active === b.active ? 0 : a.active ? -1 : 1) || a.name.localeCompare(b.name));
@@ -190,14 +194,40 @@ function userCard(u, pend) {
     ${isA && u.uid !== me.uid ? `<div class="g2" style="margin-top:4px">
       <div><label>Role</label><select data-f="role">${['telecaller', 'subdsa', 'tl', 'admin'].map(r => `<option value="${r}" ${u.role === r || (pend && r === 'telecaller') ? 'selected' : ''}>${ROLE[r]}</option>`).join('')}</select></div>
       <div><label>Team leader</label><select data-f="tl"><option value="">—</option>${tls.map(t => `<option ${t === u.tl ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
-      <div class="bar" style="margin-top:8px">${pend ? '<button class="sm" data-a="approve">Approve</button><button class="ghost sm" data-a="reject">Reject</button>' : `<button class="ghost sm" data-a="save">Save</button><button class="ghost sm" data-a="toggle">${u.active ? 'Inactive karein' : 'Active karein'}</button>`}</div>` : ''}
+      <div class="bar" style="margin-top:8px">${pend ? '<button class="sm" data-a="approve">Approve</button><button class="ghost sm" data-a="reject">Reject</button>' : `<button class="ghost sm" data-a="save">Save</button><button class="ghost sm" data-a="toggle">${u.active ? 'Inactive karein' : 'Active karein'}</button><button class="ghost sm" data-a="reset">Password link bhejein</button>`}</div>` : ''}
   </div>`;
 }
 $('v-team').addEventListener('click', async e => {
   const a = e.target.dataset.a; if (!a) return; const card = e.target.closest('[data-u]'), uid = card.dataset.u, u = users.find(x => x.uid === uid);
+  if (a === 'reset') { try { await F.sendPasswordResetEmail(auth, u.email); $('teamNote').textContent = u.email + ' par password set karne ka link bhej diya.' } catch (err) { $('teamNote').textContent = authErr(err) } return }
   const role = card.querySelector('[data-f=role]').value, tl = card.querySelector('[data-f=tl]').value;
   const upd = a === 'approve' || a === 'save' ? { role, tl, active: a === 'approve' ? true : u.active } : a === 'toggle' ? { active: !u.active } : { role: 'pending', active: false, rejected: true };
   try { await F.updateDoc(F.doc(db, 'users', uid), upd) } catch (err) { $('teamNote').textContent = authErr(err) }
+});
+
+
+/* ---------- admin: naya member ---------- */
+function fillTl() { const sel = $('nTl'), cur = sel.value; const tls = [...new Set([...TEAM_LEADERS, ...users.filter(x => x.role === 'tl').map(x => x.name)])]; sel.innerHTML = '<option value="">—</option>' + tls.map(t => `<option ${t === cur ? 'selected' : ''}>${esc(t)}</option>`).join('') }
+const genPass = () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; const a = new Uint32Array(10); crypto.getRandomValues(a); return 'Af@' + [...a].map(x => c[x % c.length]).join('') };
+$('nGen').onclick = () => { $('nPass').value = genPass() };
+let secAuth = null;
+$('nf').addEventListener('submit', async e => {
+  e.preventDefault(); const msg = $('nMsg'); msg.className = 'msg';
+  if (!me || me.role !== 'admin') { msg.className = 'msg err'; msg.textContent = 'Sirf Admin account bana sakta hai.'; return }
+  const name = $('nName').value.trim(), email = $('nEmail').value.trim().toLowerCase(), mobile = $('nMob').value.replace(/[^\d]/g, '').slice(-10), role = $('nRole').value, tl = $('nTl').value, pw = $('nPass').value;
+  if (mobile && !/^[6-9]\d{9}$/.test(mobile)) { msg.className = 'msg err'; msg.textContent = 'Mobile 10 digit ka.'; return }
+  if (users.some(x => (x.email || '').toLowerCase() === email)) { msg.className = 'msg err'; msg.textContent = 'Is email ka account pehle se hai.'; return }
+  $('nGo').disabled = true; msg.textContent = 'Account ban raha hai…';
+  try {
+    if (!secAuth) { const sec = F.initializeApp(firebaseConfig, 'admin-create'); secAuth = F.getAuth(sec); try { await F.setPersistence(secAuth, F.inMemoryPersistence) } catch (x) { } }
+    const cr = await F.createUserWithEmailAndPassword(secAuth, email, pw);
+    await F.setDoc(F.doc(db, 'users', cr.user.uid), { name, email, mobile, role, tl, active: true, createdAt: Date.now(), createdBy: me.uid });
+    await F.signOut(secAuth);
+    let linkTxt = ''; try { await F.sendPasswordResetEmail(auth, email); linkTxt = ' Password badalne ka link bhi email par bhej diya.' } catch (x) { }
+    msg.className = 'msg ok'; msg.textContent = name + ' ka account ban gaya. Login: ' + email + ' · Password: ' + pw + '.' + linkTxt;
+    $('nf').reset(); fillTl();
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err && err.code === 'auth/email-already-in-use' ? 'Is email se Firebase mein account pehle se hai. Uske card par jaakar role set karein, ya Firebase console se purana account hata dein.' : authErr(err); try { await F.signOut(secAuth) } catch (x) { } }
+  finally { $('nGo').disabled = false }
 });
 
 /* ---------- profile + admin export ---------- */

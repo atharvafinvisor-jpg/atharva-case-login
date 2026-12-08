@@ -79,7 +79,8 @@ iframe#elig{position:fixed;left:0;right:0;top:calc(59px + env(safe-area-inset-to
 <section id="auth" hidden>
   <div class="brand"><div class="wrap"><img src="logo.jpg" alt="Atharva Finvisor — Your trusted financial partner" style="display:block;width:min(72vw,280px);margin:0 auto;border-radius:12px"><h1>Case Login <b>team app</b></h1></div></div>
   <div class="wrap">
-    <div class="seg"><button id="sIn" aria-pressed="true">Login</button><button id="sUp" aria-pressed="false">New account</button></div>
+    <div class="seg" hidden><button id="sIn" aria-pressed="true">Login</button><button id="sUp" aria-pressed="false">New account</button></div>
+    <h2 style="margin:8px 0 4px">Team login</h2><p class="note" style="margin:0 0 8px">Apna registered email aur password daalein.</p>
     <form id="af" autocomplete="on">
       <div id="upOnly" hidden>
         <label for="aName">Poora naam</label><input id="aName" autocomplete="name">
@@ -91,7 +92,7 @@ iframe#elig{position:fixed;left:0;right:0;top:calc(59px + env(safe-area-inset-to
       <p class="msg" id="aMsg" aria-live="polite"></p>
       <button type="button" class="ghost sm" id="aForgot">Password bhool gaye?</button>
     </form>
-    <p class="note" style="margin-top:24px">New account banane ke baad Admin approve karega, tabhi app khulega.</p>
+    <p class="note" style="margin-top:24px">Ye app sirf Atharva Finvisor team ke liye hai. Account sirf Admin banata hai: naya member hai to Admin se apne email par account banwayein.</p>
   </div>
 </section>
 
@@ -121,6 +122,18 @@ iframe#elig{position:fixed;left:0;right:0;top:calc(59px + env(safe-area-inset-to
 
   <div id="v-team" class="wrap" hidden>
     <p class="note" id="teamNote"></p>
+    <div id="addBox" hidden style="border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0 16px">
+      <h3 style="margin:0 0 6px">+ Naya team member banayein</h3>
+      <p class="note" style="margin:0 0 8px">Member isi email aur password se login karega. Usko password set karne ka link bhi email par chala jaayega.</p>
+      <form id="nf" autocomplete="off">
+        <div class="g2"><div><label for="nName">Poora naam</label><input id="nName" required></div><div><label for="nMob">Mobile</label><input id="nMob" inputmode="tel"></div></div>
+        <label for="nEmail">Email (jisse login karega)</label><input id="nEmail" type="email" required autocomplete="off">
+        <div class="g2"><div><label for="nRole">Role</label><select id="nRole"><option value="telecaller">Telecaller</option><option value="subdsa">Sub-DSA</option><option value="tl">Team leader</option><option value="admin">Admin</option></select></div><div><label for="nTl">Team leader</label><select id="nTl"></select></div></div>
+        <label for="nPass">Pehla password (kam se kam 6 akshar)</label><div class="bar" style="margin:0"><input id="nPass" required minlength="6" autocomplete="new-password" style="flex:1"><button type="button" class="ghost sm" id="nGen">Naya banao</button></div>
+        <div class="bar"><button type="submit" id="nGo" style="flex:1">Account banayein</button></div>
+        <p class="msg" id="nMsg" aria-live="polite"></p>
+      </form>
+    </div>
     <div id="pendList"></div>
     <h3 style="margin:16px 0 8px">Team</h3>
     <div id="teamList"></div>
