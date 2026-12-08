@@ -865,13 +865,15 @@ function parseSlip(lines){
   const first=l=>{const t=String(l||'').replace(/\([^)]*\)/g,' ').replace(/\b(19|20)\d\d\s*-\s*\d{2,4}\b/g,' ');const m=t.match(/\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d{3,9}(?:\.\d{1,2})?/);return m?parseFloat(m[0].replace(/,/g,'')):null};
   const get=rx=>{for(let i=0;i<lines.length;i++)if(rx.test(lines[i])){const rest=lines[i].split(rx).pop()||'';const v=first(rest)??first(lines[i+1]);if(v!=null&&v>0)return v}return 0};
   const net=get(/net\s*(pay(able)?|salary|amount(\s*payable)?|take\s*home)|take\s*home|amount\s*(credited|payable)/i);
-  const gross=get(/gross\s*(earnings?|salary|pay|total)|total\s*(earnings?|gross)/i);
+  const allN=l=>[...String(l||'').replace(/\([^)]*\)/g,' ').matchAll(/\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d{3,9}(?:\.\d{1,2})?/g)].map(m=>parseFloat(m[0].replace(/,/g,'')));
+  const getMax=rx=>{for(let i=0;i<lines.length;i++)if(rx.test(lines[i])){const v=Math.max(0,...allN(lines[i].split(rx).pop()));if(v>0)return v}return 0};
+  const gross=getMax(/gross\s*(earnings?|salary|pay|total)|total\s*(earnings?|gross)/i);
   const ded=get(/total\s*deductions?/i);
   const t=lines.join(' ');const mm=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,'\-\/]*(20\d\d|\d\d)\b/i);
   const k=mm?((+mm[2]<100?2000+ +mm[2]:+mm[2])+'-'+String(MON3[mm[1].toLowerCase().slice(0,3)]+1).padStart(2,'0')):'';
   const emp=(lines.find(l=>/(pvt|private|ltd|limited|llp|india|technologies|services|bank|corporation|government|govt)/i.test(l)&&l.length<70)||'').trim();
-  let n=net||(gross&&ded?gross-ded:0);if(gross&&n>gross)n=ded?gross-ded:0;
-  return {net:n,gross,ded,k,emp};
+  const n=net||(gross&&ded?gross-ded:0);
+  return {net:n,gross:gross&&n&&gross<n?0:gross,ded,k,emp};
 }
 function renderSlips(){
   if(!slips.length){$('slipOut').innerHTML='';return}
