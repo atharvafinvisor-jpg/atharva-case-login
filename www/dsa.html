@@ -87,6 +87,7 @@ canvas{width:100%;height:160px;border:1px dashed var(--mut);border-radius:10px;b
     <canvas id="sig" aria-label="Signature box"></canvas>
     <div style="margin-top:6px"><button type="button" class="ghost" id="sigClr" style="min-height:36px;font-size:14px">Sign mitayein</button></div>
     <p class="note">Tareekh: <span id="today"></span></p>
+    <p class="note">Suraksha ke liye sign ke saath aapka IP address, location (agar aap allow karein), device aur samay record hota hai, taaki saabit rahe ki agreement aapne hi sign kiya.</p>
   </div>
   <input id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
   <div style="margin-top:20px"><button type="submit" id="go" style="width:100%">Submit karein</button></div>
@@ -110,6 +111,14 @@ const d=new Date();$('today').textContent=d.toLocaleDateString('en-IN',{day:'2-d
 
 /* agreement PDF available? */
 let agrOk=true;fetch('dsa-agreement.pdf',{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok){agrOk=false;$('agrMissing').hidden=false;$('agrLink').removeAttribute('href')}}).catch(()=>{});
+
+
+/* proof: IP, location, device, agreement hash */
+const proof={};
+fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>{proof.ip=j.ip;return fetch('https://ipapi.co/'+j.ip+'/json/').then(r=>r.json()).then(g=>{proof.ipCity=[g.city,g.region,g.country_name].filter(Boolean).join(', ');proof.ipOrg=g.org||''}).catch(()=>{})}).catch(()=>{});
+fetch('dsa-agreement.pdf',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&crypto.subtle.digest('SHA-256',b)).then(h=>{if(h)proof.agrHash=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}).catch(()=>{});
+function askGps(){return new Promise(ok=>{if(!navigator.geolocation)return ok();navigator.geolocation.getCurrentPosition(p=>{proof.lat=+p.coords.latitude.toFixed(6);proof.lng=+p.coords.longitude.toFixed(6);proof.acc=Math.round(p.coords.accuracy);ok()},()=>ok(),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})})}
+$('agree').addEventListener('change',e=>{if(e.target.checked)askGps()});
 
 /* signature pad */
 const cv=$('sig'),cx=cv.getContext('2d');let drawn=false,down=false;
@@ -161,9 +170,9 @@ $('f').addEventListener('submit',async e=>{
       for(let i=0;i<n;i++)await F.setDoc(F.doc(db,'dsaFiles',key+'_'+i),{app:id,key,kind,name:p.name.slice(0,120),type:p.type,i,n,data:p.data.slice(i*CH,(i+1)*CH),at:Date.now()});
       files.push({key,kind,name:p.name.slice(0,120),type:p.type,n,size:p.data.length});
     }}
-    m.textContent='Agreement save ho raha hai…';
+    m.textContent='Agreement save ho raha hai…';if(proof.lat==null)await askGps();
     const sc=document.createElement('canvas');sc.width=600;sc.height=Math.round(600*cv.height/cv.width);const sx=sc.getContext('2d');sx.fillStyle='#fff';sx.fillRect(0,0,sc.width,sc.height);sx.drawImage(cv,0,0,sc.width,sc.height);
-    await F.setDoc(F.doc(db,'dsaApps',id),{status:'New',name:v('name'),mobile:mob,email:v('email'),firm:v('firm'),city:v('city'),pin:v('pin').replace(/\D/g,''),address:v('address'),pan,aadhaar:aad,gstin:v('gstin').toUpperCase(),bank:{holder:v('bHolder'),acno:v('bAcno').replace(/\s/g,''),ifsc,name:v('bName')},files,agreed:true,signName:v('signName'),sign:sc.toDataURL('image/jpeg',.7),agreedAt:Date.now(),agreementFile:'dsa-agreement.pdf',ua:navigator.userAgent.slice(0,180),createdAt:Date.now()});
+    await F.setDoc(F.doc(db,'dsaApps',id),{status:'New',name:v('name'),mobile:mob,email:v('email'),firm:v('firm'),city:v('city'),pin:v('pin').replace(/\D/g,''),address:v('address'),pan,aadhaar:aad,gstin:v('gstin').toUpperCase(),bank:{holder:v('bHolder'),acno:v('bAcno').replace(/\s/g,''),ifsc,name:v('bName')},files,agreed:true,signName:v('signName'),sign:sc.toDataURL('image/jpeg',.7),agreedAt:Date.now(),agreementFile:'dsa-agreement.pdf',ua:navigator.userAgent.slice(0,180),createdAt:Date.now(),serverAt:F.serverTimestamp(),proof:{ip:proof.ip||'',ipCity:proof.ipCity||'',ipOrg:proof.ipOrg||'',lat:proof.lat??null,lng:proof.lng??null,acc:proof.acc??null,agrHash:proof.agrHash||'',tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'',screen:screen.width+'x'+screen.height,lang:navigator.language||'',platform:(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||''}});
     $('refNo').textContent=id.slice(0,10);$('formWrap').hidden=true;$('doneWrap').hidden=false;scrollTo(0,0);
   }catch(err){m.className='msg err';m.textContent='Submit nahi hua: '+(err&&err.message||err)+'. Internet check karke dobara try karein.';$('go').disabled=false}
 });
