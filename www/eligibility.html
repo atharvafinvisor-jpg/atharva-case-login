@@ -642,8 +642,9 @@ async function readPdf(file,pw,msg){
 function classify(lines){
   const res=[];
   lines.forEach(l=>{if(l.length<8||RX_NOT.test(l))return;let t=null;
-    if(RX_RET.test(l)){t=RX_CHG.test(l)?'chg':RX_OUT.test(l)?'out':'in'}
-    else if(RX_EMI.test(l)&&/\bDR\b|DEBIT|\bD\b|-/i.test(l))t='emi';
+    const hasTx=RX_DATE.test(l)&&/\d[\d,]*\.\d{2}/.test(l);
+    if(RX_RET.test(l)){if(!hasTx)return;t=RX_CHG.test(l)?'chg':RX_OUT.test(l)?'out':'in'}
+    else if(RX_EMI.test(l)&&hasTx&&/\bDR\b|DEBIT|\bD\b|-/i.test(l))t='emi';
     if(t)res.push({t,l,d:(l.match(RX_DATE)||[''])[0],on:t!=='emi'||true})});
   return res;
 }
