@@ -24,7 +24,7 @@ let rawUsers = [], rawMe = null;
 function norm(d, uid) { const x = { uid, ...d }; x.role = CRM_ROLE[d.role] || d.role || 'pending'; x.active = d.active !== false; x.tlUid = d.tl || ''; const t = rawUsers.find(u => u.uid === d.tl); x.tl = t ? (t.name || '') : ''; x.name = d.name || (d.email || '').split('@')[0]; return x }
 function reNorm() { users = rawUsers.map(u => norm(u, u.uid)); if (rawMe) { const isOwner = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((user && user.email || '').toLowerCase()); me = norm(rawMe, user.uid); if (isOwner) { me.role = 'admin'; me.active = true } } }
 let dsaAcl = [], dsaApps = [], dsaOn = false, dsaQ = '';
-let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = [], stF = '', editId = null, view = 'cases';
+let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = [], stF = '', editId = null, view = 'home';
 
 /* ---------- boot ---------- */
 (async () => {
@@ -43,7 +43,7 @@ async function onUser(u) {
   unsub.forEach(f => f()); unsub = []; user = u; me = null; cases = []; users = []; rawUsers = []; rawMe = null; dsaAcl = []; dsaApps = []; dsaOn = false;
   show('boot', false);
   window.APP_OK = false;
-  if (!u) { $('v-elig').innerHTML = ''; show('main', false); show('pending', false); show('sheet', false); $('af').reset(); go('cases'); show('auth', true); return }
+  if (!u) { $('v-elig').innerHTML = ''; show('main', false); show('pending', false); show('sheet', false); $('af').reset(); go('home'); show('auth', true); return }
   show('auth', false);
   try {
     const ref = F.doc(db, 'users', u.uid);
@@ -65,13 +65,14 @@ function route() {
   show('adminTools', me.role === 'admin');
   if (!unsub.casesOn) { unsub.casesOn = true; listen() }
   renderAll();
+  if (!unsub.viewed) { unsub.viewed = true; go(view) }
   if (localStorage.getItem('app_pending_case')) openPending();
 }
 
 function listen() {
   const col = F.collection(db, 'cases');
   const q = me.role === 'admin' ? col : me.role === 'tl' ? F.query(col, F.where('tl', '==', me.name)) : F.query(col, F.where('by', '==', me.uid));
-  unsub.push(F.onSnapshot(q, s => { cases = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); renderCases() }, e => { $('list').innerHTML = `<div class="empty">${esc(authErr(e))}</div>` }));
+  unsub.push(F.onSnapshot(q, s => { cases = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); renderCases(); renderHome() }, e => { $('list').innerHTML = `<div class="empty">${esc(authErr(e))}</div>` }));
   unsub.push(F.onSnapshot(F.doc(db, 'dsaAcl', 'main'), s => { dsaAcl = (s.data() || {}).uids || []; dsaGate() }, () => { dsaAcl = []; dsaGate() }));
   unsub.push(F.onSnapshot(F.collection(db, 'users'), s => { rawUsers = s.docs.map(d => ({ uid: d.id, ...d.data() })); reNorm(); $('meChip').textContent = me.name + ' · ' + ROLE[me.role]; renderTeam(); renderCases(); renderMe(); dsaGate() }, () => { }));
 }
@@ -101,8 +102,9 @@ document.querySelectorAll('nav.bot button').forEach(b => b.onclick = () => go(b.
 function go(v) {
   view = v; document.querySelectorAll('nav.bot button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v));
   if (v === 'dsa' && !dsaOk()) v = 'cases';
-  ['cases', 'elig', 'team', 'dsa', 'me'].forEach(x => show('v-' + x, x === v));
-  $('vTitle').textContent = { cases: 'Cases', elig: 'Eligibility', team: 'Team', dsa: 'DSA recruitment', me: 'Profile' }[v];
+  ['home', 'cases', 'elig', 'team', 'dsa', 'me'].forEach(x => show('v-' + x, x === v));
+  $('vTitle').textContent = { home: 'Home', cases: 'Cases', elig: 'Eligibility', team: 'Team', dsa: 'DSA recruitment', me: 'Profile' }[v];
+  if (v === 'home') renderHome();
   if (v === 'dsa') renderDsa();
   if (v === 'elig' && !$('elig')) { $('v-elig').innerHTML = '<iframe id="elig" src="eligibility.html?app=1" title="Eligibility"></iframe>' }
 }
@@ -111,7 +113,7 @@ function openPending() { const d = JSON.parse(localStorage.getItem('app_pending_
 
 /* ---------- cases ---------- */
 function teleName(uid) { const u = users.find(x => x.uid === uid); return u ? u.name : '' }
-function renderAll() { renderCases(); renderTeam(); renderMe() }
+function renderAll() { renderCases(); renderTeam(); renderMe(); renderHome() }
 function renderCases() {
   if (!me) return;
   const fb = $('fBy'); const showBy = me.role !== 'telecaller' && me.role !== 'subdsa';
@@ -201,6 +203,59 @@ $('v-team').addEventListener('click', async e => {
 
 
 
+
+/* ---------- home + EMI calculator ---------- */
+const HP = [
+  { k: 'pl', n: 'Personal Loan', t: 'Salaried · bina guarantee', roi: 10.5, y: 5, p: 'PL', a: 1000000 },
+  { k: 'bl', n: 'Business Loan', t: 'Self-employed · unsecured', roi: 14, y: 4, p: 'BL', a: 2000000 },
+  { k: 'prof', n: 'Doctor / CA / Professional', t: 'Professional loan', roi: 11, y: 5, p: 'CA loan', a: 2500000 },
+  { k: 'hl', n: 'Home Loan', t: 'Purchase · construction · BT', roi: 8.5, y: 20, p: 'HL', a: 5000000 },
+  { k: 'lap', n: 'Loan Against Property', t: 'Residential / commercial', roi: 9.5, y: 15, p: 'LAP', a: 5000000 },
+  { k: 'car', n: 'Car Loan', t: 'New / used car', roi: 9, y: 7, p: 'Car loan', a: 800000 },
+  { k: 'od', n: 'Flexi OD / DOD', t: 'Interest sirf use par', roi: 11, y: 5, p: 'Flexi OD / DOD', a: 2000000, od: 1 },
+  { k: 'wc', n: 'Working Capital / MSME', t: 'CC / OD · CGTMSE', roi: 11, y: 5, p: 'Working capital', a: 5000000 },
+  { k: 'eq', n: 'Industrial Equipment', t: 'Machinery finance', roi: 12, y: 5, p: 'MSME / CGTMSE', a: 3000000 }
+];
+let hSel = 'pl';
+const emiOf = (P, r, n) => { const m = r / 1200; return m ? P * m * Math.pow(1 + m, n) / (Math.pow(1 + m, n) - 1) : P / n };
+function renderHome() {
+  if (!me) return;
+  $('hName').textContent = (me.name || '').split(' ')[0];
+  const mon = today().slice(0, 7), mine = cases, mth = mine.filter(c => (c.date || '').slice(0, 7) === mon), dis = mth.filter(c => c.st === 'Disbursed');
+  $('hStats').innerHTML = [['Is mahine login', mth.length], ['Disbursed', dis.length + ' · ' + lakh(dis.reduce((s, c) => s + (+c.sanc || +c.amt || 0), 0))], ['Open cases', mine.filter(c => !['Disbursed', 'Rejected'].includes(c.st)).length]].map(([k, v]) => `<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  if (!$('hProds').dataset.done) {
+    $('hProds').dataset.done = 1;
+    $('hProds').innerHTML = HP.map(x => `<button class="prod" data-hp="${x.k}" aria-pressed="${x.k === hSel}"><b>${esc(x.n)}</b><span>${esc(x.t)}</span><br><i>${x.roi}% se · ${x.y} saal tak</i></button>`).join('');
+    $('eProd').innerHTML = HP.map(x => `<option value="${x.k}">${esc(x.n)}</option>`).join('');
+    setProd(hSel, true);
+  }
+}
+function setProd(k, init) {
+  const x = HP.find(p => p.k === k) || HP[0]; hSel = x.k; $('eProd').value = x.k;
+  document.querySelectorAll('[data-hp]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hp === x.k));
+  $('eRoi').value = x.roi; $('eTen').value = x.y; if (init || !$('eAmt').dataset.touched) $('eAmt').value = x.a;
+  calcEmi(true);
+}
+function calcEmi(sync) {
+  const P = +$('eAmt').value, r = +$('eRoi').value, y = +$('eTen').value, n = y * 12, x = HP.find(p => p.k === hSel);
+  if (sync) { $('eAmtN').value = P.toLocaleString('en-IN'); $('eRoiN').value = r; $('eTenN').value = y }
+  const e = emiOf(P, r, n), tot = e * n, int = tot - P;
+  $('eLab').textContent = x.od ? 'Term loan jaisa EMI (tulna ke liye)' : 'Monthly EMI';
+  $('eEmi').textContent = inr(e); $('eP').textContent = lakh(P); $('eI').textContent = lakh(int); $('eT').textContent = lakh(tot);
+  const pp = Math.round(P / tot * 100); $('ePbar').style.width = pp + '%'; $('eIbar').style.width = (100 - pp) + '%';
+  show('eOd', !!x.od);
+  if (x.od) { const io = P * r / 1200, drop = P / n; $('eOd').innerHTML = `<b>Flexi OD:</b> poori limit use karein to sirf interest ≈ <b>${inr(io)}</b>/mahina; aadhi use par ≈ ${inr(io / 2)}. <b>Dropline (DOD):</b> limit har mahine ${inr(drop)} ghatti hai; pehle mahine interest ≈ ${inr(io)}.` }
+}
+$('hProds').addEventListener('click', e => { const b = e.target.closest('[data-hp]'); if (b) { setProd(b.dataset.hp); $('emiH').scrollIntoView({ behavior: 'smooth', block: 'start' }) } });
+$('eProd').onchange = e => setProd(e.target.value);
+['eAmt', 'eRoi', 'eTen'].forEach(id => $(id).addEventListener('input', () => { if (id === 'eAmt') $('eAmt').dataset.touched = 1; calcEmi(true) }));
+[['eAmtN', 'eAmt'], ['eRoiN', 'eRoi'], ['eTenN', 'eTen']].forEach(([a, b]) => $(a).addEventListener('change', () => { const v = nnum($(a).value); if (v > 0) { $(b).value = v; if (b === 'eAmt') $('eAmt').dataset.touched = 1 } calcEmi(true) }));
+$('hNew').onclick = () => { go('cases'); openCase(null) };
+$('hElig').onclick = $('eElig').onclick = () => go('elig');
+$('hCases').onclick = () => go('cases');
+$('hDsa').onclick = () => go('dsa');
+$('eCase').onclick = () => { const x = HP.find(p => p.k === hSel); go('cases'); openCase(null, { prod: x.p, amt: +$('eAmt').value }) };
+
 /* ---------- DSA recruitment (sirf Admin + jinhe Admin access de) ---------- */
 const DSA_URL = 'https://atharvafinvisor-jpg.github.io/atharva-case-login/dsa.html';
 const DSA_ST = ['New', 'In review', 'Approved', 'Rejected'];
@@ -209,7 +264,8 @@ const fmtD = t => t ? new Date(t).toLocaleString('en-IN', { day: '2-digit', mont
 function dsaGate() {
   if (!me) return; const ok = dsaOk(); show('navDsa', ok);
   if (ok && !dsaOn) { dsaOn = true; unsub.push(F.onSnapshot(F.collection(db, 'dsaApps'), s => { dsaApps = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderDsa() }, e => { $('dList').innerHTML = `<div class="empty">${esc(authErr(e))}</div>` })) }
-  if (!ok && view === 'dsa') go('cases');
+  if (!ok && view === 'dsa') go('home');
+  show('hDsa', ok);
   if (view === 'dsa') renderDsa();
 }
 function renderDsa() {

@@ -70,6 +70,30 @@ nav.bot button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(
 .rep{white-space:pre-wrap;font-size:13px;background:var(--soft);padding:10px;border-radius:10px;max-height:240px;overflow:auto}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 iframe#elig{position:fixed;left:0;right:0;top:calc(59px + env(safe-area-inset-top));width:100%;height:calc(100vh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0;background:#fff}
+
+/* home */
+.hero{display:flex;gap:14px;align-items:center;background:#fbf7eb;border:1px solid #efe6cc;border-radius:16px;padding:14px;margin-bottom:12px}
+.hero img{width:96px;border-radius:12px;flex:none}
+.hero h3{font-size:22px;font-weight:800;color:#13306b;margin-top:2px}
+.hk{margin:0;font-weight:700;color:var(--mut);font-size:14px}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+@media(min-width:700px){.qa{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sec{font-size:18px;font-weight:800;margin:22px 0 10px}
+.prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.prods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.prod{display:block;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:400;min-height:auto}
+.prod b{display:block;font-size:15px}.prod span{font-size:12px;color:var(--mut)}.prod i{font-style:normal;font-size:12px;font-weight:800;color:#13306b}
+.prod[aria-pressed=true]{border-color:#13306b;box-shadow:inset 0 0 0 1px #13306b;background:#f6f8ff}
+.emi{border:1px solid var(--line);border-radius:16px;padding:14px}
+.sl{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px}.sl label{margin:12px 0 4px}.sl input{width:150px;min-height:38px;text-align:right;font-weight:800}
+input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13306b}
+.eres{background:var(--soft);border-radius:12px;padding:12px;margin-top:12px}
+.eres .big span{font-size:13px;color:var(--mut);font-weight:700}.eres .big b{display:block;font-size:30px;line-height:1.1}
+.bars{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:10px 0}#ePbar{background:#13306b}#eIbar{background:var(--y)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.g3 span{display:block;font-size:12px;color:var(--mut)}.g3 b{font-size:15px}
+.partners{font-size:14px;line-height:1.8;color:var(--mut)}
+.contact{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px;margin-top:8px;font-size:14px}.contact a{color:#13306b;font-weight:700}
+@media(min-width:900px){#v-home.wrap{max-width:1100px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -108,9 +132,46 @@ iframe#elig{position:fixed;left:0;right:0;top:calc(59px + env(safe-area-inset-to
 
 <!-- MAIN -->
 <section id="main" hidden>
-  <div class="top"><div style="display:flex;align-items:center;gap:10px"><img src="logo-mark.jpg" alt="" style="height:34px;width:auto;border-radius:6px"><h2 id="vTitle">Cases</h2></div><span class="chip" id="meChip"></span></div>
+  <div class="top"><div style="display:flex;align-items:center;gap:10px"><img src="logo-mark.jpg" alt="" style="height:34px;width:auto;border-radius:6px"><h2 id="vTitle">Home</h2></div><span class="chip" id="meChip"></span></div>
 
-  <div id="v-cases" class="wrap">
+  <div id="v-home" class="wrap" hidden>
+    <div class="hero">
+      <img src="logo.jpg" alt="Atharva Finvisor — Your trusted financial partner">
+      <div><p class="hk">Namaste, <span id="hName"></span></p><h3>Sabhi Bank, Sahi Loans</h3><p class="note" style="margin:2px 0 0">Empowering your financial future · All banks &amp; NBFCs · Pan India</p></div>
+    </div>
+    <div class="stats" id="hStats"></div>
+    <div class="qa">
+      <button id="hNew">+ New case</button><button class="ghost" id="hElig">Eligibility check</button><button class="ghost" id="hCases">Mere cases</button><button class="ghost" id="hDsa" hidden>DSA recruitment</button>
+    </div>
+
+    <h3 class="sec">Loan products</h3>
+    <div class="prods" id="hProds"></div>
+
+    <h3 class="sec" id="emiH">EMI calculator</h3>
+    <div class="emi">
+      <label for="eProd">Loan type</label><select id="eProd"></select>
+      <div class="sl"><label for="eAmt">Loan amount</label><input id="eAmtN" inputmode="numeric" aria-label="Loan amount in rupees"></div>
+      <input type="range" id="eAmt" min="50000" max="50000000" step="10000" aria-label="Loan amount slider">
+      <div class="sl"><label for="eRoi">Interest rate (% saal)</label><input id="eRoiN" inputmode="decimal" aria-label="Interest rate"></div>
+      <input type="range" id="eRoi" min="5" max="30" step="0.05" aria-label="Interest rate slider">
+      <div class="sl"><label for="eTen">Tenure (saal)</label><input id="eTenN" inputmode="numeric" aria-label="Tenure in years"></div>
+      <input type="range" id="eTen" min="1" max="30" step="1" aria-label="Tenure slider">
+      <div class="eres" aria-live="polite">
+        <div class="big"><span id="eLab">Monthly EMI</span><b id="eEmi">—</b></div>
+        <div class="bars"><div id="ePbar"></div><div id="eIbar"></div></div>
+        <div class="g3"><div><span>Principal</span><b id="eP">—</b></div><div><span>Total interest</span><b id="eI">—</b></div><div><span>Total payable</span><b id="eT">—</b></div></div>
+        <p class="note" id="eOd" hidden></p>
+      </div>
+      <div class="bar"><button id="eCase" style="flex:1">Is product ka New case</button><button class="ghost" id="eElig">Eligibility check</button></div>
+      <p class="note">Rate starting rate hai; final rate, amount aur tenure bank/NBFC tay karega.</p>
+    </div>
+
+    <h3 class="sec">Lending partners</h3>
+    <p class="partners">HDFC Bank · ICICI Bank · Axis Bank · Kotak · IDFC First · IndusInd · Bajaj Finance · Tata Capital · Aditya Birla Capital · L&amp;T Finance · Godrej Capital · Poonawalla · Piramal · Central Bank of India · LIC Housing Finance · Chola · Aadhar Housing · AU Bank · SMFG India Credit · <b>All banks &amp; NBFCs</b></p>
+    <div class="contact"><b>Atharva Finvisor</b><span>📞 <a href="tel:+918817725717">88177 25717</a> · <a href="tel:+919702367000">97023 67000</a></span><span>✉️ <a href="mailto:info@atharvafinvisor.com">info@atharvafinvisor.com</a> · 🌐 <a href="https://atharvafinvisor.com/" target="_blank" rel="noopener">atharvafinvisor.com</a></span><span class="note">Mon–Sat 9:30 AM – 6:30 PM</span></div>
+  </div>
+
+  <div id="v-cases" class="wrap" hidden>
     <div class="stats" id="stats"></div>
     <div style="display:flex;gap:8px;margin-bottom:10px">
       <input id="q" placeholder="Search: naam, bank, telecaller" style="flex:1">
@@ -160,7 +221,8 @@ iframe#elig{position:fixed;left:0;right:0;top:calc(59px + env(safe-area-inset-to
   </div>
 
   <nav class="bot">
-    <button data-v="cases" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Cases</button>
+    <button data-v="home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button data-v="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Cases</button>
     <button data-v="elig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/></svg>Eligibility</button>
     <button data-v="team" id="navTeam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-4 4-4s3 2 3 4"/></svg>Team</button>
     <button data-v="dsa" id="navDsa" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>DSA</button>
@@ -198,7 +260,7 @@ iframe#elig{position:fixed;left:0;right:0;top:calc(59px + env(safe-area-inset-to
   <div class="wrap" id="dBody"></div>
 </section>
 
-<script type="module" src="app.js?v=dsa2"></script>
+<script type="module" src="app.js?v=home1"></script>
 <script>if(!window.Capacitor&&"serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
