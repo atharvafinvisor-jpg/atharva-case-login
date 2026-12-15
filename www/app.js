@@ -206,9 +206,9 @@ $('v-team').addEventListener('click', async e => {
 
 /* ---------- home + EMI calculator ---------- */
 const HP = [
-  { k: 'pl', n: 'Personal Loan', t: 'Salaried · no guarantor', roi: 10.5, y: 5, p: 'PL', a: 1000000 },
-  { k: 'bl', n: 'Business Loan', t: 'Self-employed · unsecured', roi: 14, y: 4, p: 'BL', a: 2000000 },
-  { k: 'prof', n: 'Doctor / CA / Professional', t: 'Professional loan', roi: 11, y: 5, p: 'CA loan', a: 2500000 },
+  { k: 'pl', n: 'Personal Loan', t: 'Salaried · no guarantor', roi: 10.5, y: 7, p: 'PL', a: 1000000 },
+  { k: 'bl', n: 'Business Loan', t: 'Self-employed · unsecured', roi: 14, y: 7, p: 'BL', a: 2000000 },
+  { k: 'prof', n: 'Doctor / CA / Professional', t: 'Professional loan', roi: 11, y: 7, p: 'CA loan', a: 2500000 },
   { k: 'hl', n: 'Home Loan', t: 'Purchase · construction · BT', roi: 8.5, y: 20, p: 'HL', a: 5000000 },
   { k: 'lap', n: 'Loan Against Property', t: 'Residential / commercial', roi: 9.5, y: 15, p: 'LAP', a: 5000000 },
   { k: 'car', n: 'Car Loan', t: 'New / used car', roi: 9, y: 7, p: 'Car loan', a: 800000 },

@@ -193,7 +193,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
         <div class="m-co m-cobus"><label for="coAbb">Co-applicant ABB (₹)</label><input id="coAbb" inputmode="numeric" value=""></div>
         <div class="m-co"><label for="coObl">Their running EMIs (₹/month)</label><input id="coObl" inputmode="numeric" value="0"></div>
         <div class="w sec m-od"><h3>Flexi / Dropline OD</h3><p class="note">Limit equals eligibility; interest only on the amount used. In dropline, the limit reduces every month.</p></div>
-        <div class="m-od"><label for="odUse">Average use kitna (% of limit)</label><input id="odUse" inputmode="decimal" value="60"></div>
+        <div class="m-od"><label for="odUse">Average usage (% of limit)</label><input id="odUse" inputmode="decimal" value="60"></div>
         <div class="m-od"><label for="odIo">Interest-only months first (hybrid)</label><input id="odIo" inputmode="numeric" value="0"></div>
         <div class="w sec m-sec"><h3>Property</h3><p class="note">Property value sets the LTV limit; the loan is the lower of income and LTV.</p></div>
         <div class="m-sec"><label for="pval">Property market value (₹)</label><input id="pval" inputmode="numeric" value="5000000"></div>
@@ -213,7 +213,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
         <div class="w"><div id="loans"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="addLoan">+ Add loan</button><button type="button" class="ghost" id="clrLoans">Remove all loans</button></div><div class="rows" id="loanSum" style="margin-top:10px"></div></div>
         <div><label for="obl">Existing EMIs, continuing (₹/month)</label><input id="obl" inputmode="numeric" value="12000"></div>
         <div><label for="roi">Rate of interest (% p.a.)</label><input id="roi" inputmode="decimal" value="11.5"></div>
-        <div><label for="ten">Tenure (months)</label><input id="ten" inputmode="numeric" value="60"></div>
+        <div><label for="ten">Tenure (months)</label><input id="ten" inputmode="numeric" value="84"></div>
         <div><label for="cib">CIBIL score</label><input id="cib" inputmode="numeric" value="742"></div>
         <div><label for="bnc">Inward bounces, last 6 months</label><input id="bnc" inputmode="numeric" value="0"></div>
         <div><label for="age">Applicant age (years)</label><input id="age" inputmode="numeric" value="34"></div>
@@ -474,7 +474,7 @@ $('polReset').onclick=()=>{lpol=JSON.parse(JSON.stringify(LPOL0));store.set('ac_
 /* product: UL / HL / LAP, fresh / BT */
 const normP=(p,m)=>p==='ul'||p==='od'?(m==='sal'?'pl':'bl'):(p||'pl');
 let txn=store.get('ac_txn','fresh'),ptyp=store.get('ac_ptyp','tl');if(store.get('ac_prod','')==='od')ptyp='od';let prod=normP(store.get('ac_prod','pl'),store.get('ac_mode','sal'));
-const PDEF={pl:{roi:11.5,ten:60},bl:{roi:14,ten:48},hl:{roi:8.75,ten:240},lap:{roi:10,ten:180}};
+const PDEF={pl:{roi:11.5,ten:84},bl:{roi:14,ten:84},hl:{roi:8.75,ten:240},lap:{roi:10,ten:180}};
 const LTVT={res:65,com:55,ind:50,plot:50};
 function applyVis(){const sp=prod==='hl'||prod==='lap';document.querySelectorAll('.m-sec').forEach(e=>e.hidden=!sp);document.querySelectorAll('.m-bt').forEach(e=>e.hidden=!sp||txn!=='bt');document.querySelectorAll('.m-od').forEach(e=>e.hidden=ptyp!=='od');
   const ct=$('coType').value;document.querySelectorAll('.m-co').forEach(e=>e.hidden=ct==='none');document.querySelectorAll('.m-cosal').forEach(e=>e.hidden=ct!=='sal');document.querySelectorAll('.m-cobus').forEach(e=>e.hidden=ct!=='bus');
