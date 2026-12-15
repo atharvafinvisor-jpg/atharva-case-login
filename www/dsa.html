@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf7eb">
+<title>Atharva Finvisor — DSA Partner Registration</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101418;--mut:#5b6673;--line:#dfe3e8;--soft:#f4f6f8;--y:#ffd84a;--bad:#c0322b;--ok:#1f7a4d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+.brand{background:#fbf7eb;text-align:center;padding:20px 16px;border-bottom:1px solid #efe6cc}
+.brand img{width:min(60vw,220px);border-radius:12px}
+.brand h1{font-size:21px;margin:8px 0 0;color:#13306b}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 60px}
+h2{font-size:18px;margin:26px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+label b{color:var(--bad)}
+input,select,textarea{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input[type=file]{padding:8px;background:var(--soft)}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;flex:none;margin:2px 0 0}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+@media(max-width:480px){.g2{grid-template-columns:minmax(0,1fr)}}
+.note{font-size:13px;color:var(--mut)}
+.fs{font-size:13px;margin-top:4px;color:var(--ok)}
+button{min-height:48px;padding:8px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.agr{background:var(--soft);border-radius:12px;padding:14px;margin-top:10px}
+.agr a{font-weight:800;color:#13306b}
+.ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600}
+canvas{width:100%;height:160px;border:1px dashed var(--mut);border-radius:10px;background:#fff;touch-action:none;display:block}
+.msg{margin-top:12px;font-weight:700;min-height:22px}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.done{text-align:center;padding:40px 16px}
+.done h2{border:0;font-size:24px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="brand"><img src="logo.jpg" alt="Atharva Finvisor — Your trusted financial partner"><h1>DSA / Partner Registration</h1><p class="note" style="margin:4px 0 0">Sabhi Bank, Sahi Loans</p></div>
+
+<main class="wrap" id="formWrap">
+<p class="note">Neeche apni details aur documents bharein. Sabse neeche agreement padh kar sign karein. <b style="color:var(--bad)">*</b> wale zaroori hain. Aapki jaankari sirf Atharva Finvisor ki team dekhegi.</p>
+<form id="f" novalidate>
+  <h2>1 · Aapki details</h2>
+  <div class="g2">
+    <div><label for="name">Poora naam (PAN jaisa) <b>*</b></label><input id="name" autocomplete="name" required maxlength="100"></div>
+    <div><label for="mobile">Mobile <b>*</b></label><input id="mobile" inputmode="numeric" autocomplete="tel" required maxlength="13"></div>
+    <div><label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="120"></div>
+    <div><label for="firm">Firm / business naam (agar ho)</label><input id="firm" maxlength="120"></div>
+    <div><label for="city">City <b>*</b></label><input id="city" autocomplete="address-level2" required maxlength="60"></div>
+    <div><label for="pin">PIN code</label><input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code"></div>
+  </div>
+  <label for="address">Poora address</label><textarea id="address" rows="2" maxlength="400" autocomplete="street-address"></textarea>
+  <div class="g2">
+    <div><label for="pan">PAN number <b>*</b></label><input id="pan" maxlength="10" style="text-transform:uppercase" required></div>
+    <div><label for="aadhaar">Aadhaar number <b>*</b></label><input id="aadhaar" inputmode="numeric" maxlength="14" required></div>
+    <div><label for="gstin">GSTIN (agar ho)</label><input id="gstin" maxlength="15" style="text-transform:uppercase"></div>
+  </div>
+
+  <h2>2 · Bank details (payout ke liye)</h2>
+  <div class="g2">
+    <div><label for="bHolder">Account holder ka naam <b>*</b></label><input id="bHolder" required maxlength="100"></div>
+    <div><label for="bAcno">Account number <b>*</b></label><input id="bAcno" inputmode="numeric" required maxlength="20"></div>
+    <div><label for="bIfsc">IFSC <b>*</b></label><input id="bIfsc" maxlength="11" style="text-transform:uppercase" required></div>
+    <div><label for="bName">Bank ka naam</label><input id="bName" maxlength="60"></div>
+  </div>
+
+  <h2>3 · Documents</h2>
+  <p class="note">Photo (JPG/PNG) ya PDF. Har file 8 MB tak.</p>
+  <label for="fPan">PAN card <b>*</b></label><input type="file" id="fPan" accept="image/*,application/pdf" data-kind="PAN"><div class="fs" id="sfPan"></div>
+  <label for="fAadhaar">Aadhaar card (front + back, 2 file tak) <b>*</b></label><input type="file" id="fAadhaar" accept="image/*,application/pdf" multiple data-kind="Aadhaar"><div class="fs" id="sfAadhaar"></div>
+  <label for="fBank">Bank statement (last 6 mahine) ya cancelled cheque <b>*</b></label><input type="file" id="fBank" accept="image/*,application/pdf" multiple data-kind="Bank"><div class="fs" id="sfBank"></div>
+  <label for="fPhoto">Passport size photo <b>*</b></label><input type="file" id="fPhoto" accept="image/*" capture="user" data-kind="Photo"><div class="fs" id="sfPhoto"></div>
+  <label for="fGst">GST certificate (agar ho)</label><input type="file" id="fGst" accept="image/*,application/pdf" data-kind="GST"><div class="fs" id="sfGst"></div>
+
+  <h2>4 · DSA Agreement</h2>
+  <div class="agr">
+    <p style="margin:0">Pehle agreement poora padhein: <a id="agrLink" href="dsa-agreement.pdf" target="_blank" rel="noopener">📄 DSA Agreement (PDF) kholein</a></p>
+    <p class="note" id="agrMissing" hidden>Agreement abhi upload ho raha hai. Thodi der baad dobara kholein.</p>
+    <label class="ck" for="agree"><input type="checkbox" id="agree"> <span>Maine Atharva Finvisor ka DSA Agreement padh liya hai aur main uski sabhi sharton ko sweekar karta/karti hoon. Upar di gayi jaankari aur documents sahi hain.</span></label>
+    <label for="signName">Sign ke liye apna poora naam likhein <b>*</b></label><input id="signName" maxlength="100">
+    <label for="sig">Yahan ungli / mouse se sign karein <b>*</b></label>
+    <canvas id="sig" aria-label="Signature box"></canvas>
+    <div style="margin-top:6px"><button type="button" class="ghost" id="sigClr" style="min-height:36px;font-size:14px">Sign mitayein</button></div>
+    <p class="note">Tareekh: <span id="today"></span></p>
+  </div>
+  <input id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+  <div style="margin-top:20px"><button type="submit" id="go" style="width:100%">Submit karein</button></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</form>
+</main>
+
+<main class="wrap done" id="doneWrap" hidden>
+  <h2>✅ Dhanyavaad!</h2>
+  <p>Aapki registration aur agreement Atharva Finvisor ko mil gaye hain.<br>Hamari team jald aapse sampark karegi.</p>
+  <p class="note">Reference no: <b id="refNo"></b></p>
+</main>
+
+<script type="module">
+import { firebaseConfig } from './firebase-config.js?v=crm1';
+const $=id=>document.getElementById(id);
+const G='https://www.gstatic.com/firebasejs/10.12.2/';
+let F=null,db=null;
+const ready=(async()=>{const [a,fs]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-firestore.js')]);F={...a,...fs};db=F.getFirestore(F.initializeApp(firebaseConfig))})();
+const d=new Date();$('today').textContent=d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+
+/* agreement PDF available? */
+let agrOk=true;fetch('dsa-agreement.pdf',{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok){agrOk=false;$('agrMissing').hidden=false;$('agrLink').removeAttribute('href')}}).catch(()=>{});
+
+/* signature pad */
+const cv=$('sig'),cx=cv.getContext('2d');let drawn=false,down=false;
+function fit(){const r=cv.getBoundingClientRect(),k=window.devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;cx.setTransform(k,0,0,k,0,0);cx.lineWidth=2.4;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0b1f4d';drawn=false}
+fit();window.addEventListener('resize',()=>{if(!drawn)fit()});
+const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);const [x,y]=pt(e);cx.beginPath();cx.moveTo(x,y)});
+cv.addEventListener('pointermove',e=>{if(!down)return;const [x,y]=pt(e);cx.lineTo(x,y);cx.stroke();drawn=true});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>down=false));
+$('sigClr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);drawn=false};
+
+/* files */
+const FILES=[['fPan','PAN',1,true],['fAadhaar','Aadhaar',2,true],['fBank','Bank',3,true],['fPhoto','Photo',1,true],['fGst','GST',1,false]];
+const MAXB=8*1024*1024;
+FILES.forEach(([id,,max])=>$(id).addEventListener('change',()=>{const fs=[...$(id).files];$('s'+id).textContent=fs.length?fs.slice(0,max).map(f=>'✓ '+f.name).join(' · ')+(fs.length>max?' (sirf pehli '+max+' li jaayengi)':''):''}));
+const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+async function prep(file){
+  if(/^image\//.test(file.type)&&!/gif/.test(file.type)){
+    const img=await createImageBitmap(file).catch(()=>null);
+    if(img){const s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return {type:'image/jpeg',data:await toB64(bl),name:file.name.replace(/\.[^.]+$/,'')+'.jpg'}}
+  }
+  if(file.size>MAXB)throw new Error(file.name+' 8 MB se badi hai');
+  return {type:file.type||'application/pdf',data:await toB64(file),name:file.name};
+}
+const rid=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return 'D'+Date.now().toString(36).toUpperCase()+[...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')};
+const v=id=>$(id).value.trim();
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('msg');m.className='msg err';
+  if(v('website'))return;
+  const mob=v('mobile').replace(/\D/g,'').slice(-10),pan=v('pan').toUpperCase(),aad=v('aadhaar').replace(/\D/g,''),ifsc=v('bIfsc').toUpperCase();
+  const need=[['name','Naam'],['city','City'],['bHolder','Account holder ka naam'],['bAcno','Account number']].find(([i])=>!v(i));
+  if(need){m.textContent=need[1]+' bharein.';$(need[0]).focus();return}
+  if(!/^[6-9]\d{9}$/.test(mob)){m.textContent='Mobile number 10 ank ka sahi daalein.';$('mobile').focus();return}
+  if(!/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)){m.textContent='PAN number sahi daalein (jaise ABCDE1234F).';$('pan').focus();return}
+  if(!/^\d{12}$/.test(aad)){m.textContent='Aadhaar 12 ank ka daalein.';$('aadhaar').focus();return}
+  if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)){m.textContent='IFSC sahi daalein (jaise HDFC0001234).';$('bIfsc').focus();return}
+  const miss=FILES.find(([id,,,req])=>req&&!$(id).files.length);if(miss){m.textContent=miss[1]+' ka document lagayein.';$(miss[0]).focus();return}
+  if(!agrOk){m.textContent='Agreement abhi upload nahi hua hai. Thodi der baad try karein.';return}
+  if(!$('agree').checked){m.textContent='Agreement padh kar "sweekar" wala box tick karein.';$('agree').focus();return}
+  if(!v('signName')){m.textContent='Sign ke liye apna naam likhein.';$('signName').focus();return}
+  if(!drawn){m.textContent='Signature box mein sign karein.';return}
+  $('go').disabled=true;m.className='msg';m.textContent='Bhej rahe hain… page band na karein.';
+  try{
+    await ready;const id=rid(),files=[];let k=0;
+    for(const [fid,kind,max] of FILES){for(const f of [...$(fid).files].slice(0,max)){
+      m.textContent='Document bhej rahe hain: '+kind+' ('+f.name+')…';
+      const p=await prep(f),CH=900000,n=Math.ceil(p.data.length/CH),key=id+'_'+(k++);
+      for(let i=0;i<n;i++)await F.setDoc(F.doc(db,'dsaFiles',key+'_'+i),{app:id,key,kind,name:p.name.slice(0,120),type:p.type,i,n,data:p.data.slice(i*CH,(i+1)*CH),at:Date.now()});
+      files.push({key,kind,name:p.name.slice(0,120),type:p.type,n,size:p.data.length});
+    }}
+    m.textContent='Agreement save ho raha hai…';
+    const sc=document.createElement('canvas');sc.width=600;sc.height=Math.round(600*cv.height/cv.width);const sx=sc.getContext('2d');sx.fillStyle='#fff';sx.fillRect(0,0,sc.width,sc.height);sx.drawImage(cv,0,0,sc.width,sc.height);
+    await F.setDoc(F.doc(db,'dsaApps',id),{status:'New',name:v('name'),mobile:mob,email:v('email'),firm:v('firm'),city:v('city'),pin:v('pin').replace(/\D/g,''),address:v('address'),pan,aadhaar:aad,gstin:v('gstin').toUpperCase(),bank:{holder:v('bHolder'),acno:v('bAcno').replace(/\s/g,''),ifsc,name:v('bName')},files,agreed:true,signName:v('signName'),sign:sc.toDataURL('image/jpeg',.7),agreedAt:Date.now(),agreementFile:'dsa-agreement.pdf',ua:navigator.userAgent.slice(0,180),createdAt:Date.now()});
+    $('refNo').textContent=id.slice(0,10);$('formWrap').hidden=true;$('doneWrap').hidden=false;scrollTo(0,0);
+  }catch(err){m.className='msg err';m.textContent='Submit nahi hua: '+(err&&err.message||err)+'. Internet check karke dobara try karein.';$('go').disabled=false}
+});
+</script>
+</body>
+</html>

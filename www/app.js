@@ -23,6 +23,7 @@ const CRM_ROLE = { 'Admin': 'admin', 'Team Leader': 'tl', 'Telecaller': 'telecal
 let rawUsers = [], rawMe = null;
 function norm(d, uid) { const x = { uid, ...d }; x.role = CRM_ROLE[d.role] || d.role || 'pending'; x.active = d.active !== false; x.tlUid = d.tl || ''; const t = rawUsers.find(u => u.uid === d.tl); x.tl = t ? (t.name || '') : ''; x.name = d.name || (d.email || '').split('@')[0]; return x }
 function reNorm() { users = rawUsers.map(u => norm(u, u.uid)); if (rawMe) { const isOwner = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((user && user.email || '').toLowerCase()); me = norm(rawMe, user.uid); if (isOwner) { me.role = 'admin'; me.active = true } } }
+let dsaAcl = [], dsaApps = [], dsaOn = false, dsaQ = '';
 let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = [], stF = '', editId = null, view = 'cases';
 
 /* ---------- boot ---------- */
@@ -39,7 +40,7 @@ let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = []
 })();
 
 async function onUser(u) {
-  unsub.forEach(f => f()); unsub = []; user = u; me = null; cases = []; users = []; rawUsers = []; rawMe = null;
+  unsub.forEach(f => f()); unsub = []; user = u; me = null; cases = []; users = []; rawUsers = []; rawMe = null; dsaAcl = []; dsaApps = []; dsaOn = false;
   show('boot', false);
   window.APP_OK = false;
   if (!u) { $('v-elig').innerHTML = ''; show('main', false); show('pending', false); show('sheet', false); $('af').reset(); go('cases'); show('auth', true); return }
@@ -71,7 +72,8 @@ function listen() {
   const col = F.collection(db, 'cases');
   const q = me.role === 'admin' ? col : me.role === 'tl' ? F.query(col, F.where('tl', '==', me.name)) : F.query(col, F.where('by', '==', me.uid));
   unsub.push(F.onSnapshot(q, s => { cases = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); renderCases() }, e => { $('list').innerHTML = `<div class="empty">${esc(authErr(e))}</div>` }));
-  unsub.push(F.onSnapshot(F.collection(db, 'users'), s => { rawUsers = s.docs.map(d => ({ uid: d.id, ...d.data() })); reNorm(); $('meChip').textContent = me.name + ' · ' + ROLE[me.role]; renderTeam(); renderCases(); renderMe() }, () => { }));
+  unsub.push(F.onSnapshot(F.doc(db, 'dsaAcl', 'main'), s => { dsaAcl = (s.data() || {}).uids || []; dsaGate() }, () => { dsaAcl = []; dsaGate() }));
+  unsub.push(F.onSnapshot(F.collection(db, 'users'), s => { rawUsers = s.docs.map(d => ({ uid: d.id, ...d.data() })); reNorm(); $('meChip').textContent = me.name + ' · ' + ROLE[me.role]; renderTeam(); renderCases(); renderMe(); dsaGate() }, () => { }));
 }
 
 /* ---------- auth screen ---------- */
@@ -98,8 +100,10 @@ $('pRe').onclick = () => location.reload();
 document.querySelectorAll('nav.bot button').forEach(b => b.onclick = () => go(b.dataset.v));
 function go(v) {
   view = v; document.querySelectorAll('nav.bot button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v));
-  ['cases', 'elig', 'team', 'me'].forEach(x => show('v-' + x, x === v));
-  $('vTitle').textContent = { cases: 'Cases', elig: 'Eligibility', team: 'Team', me: 'Profile' }[v];
+  if (v === 'dsa' && !dsaOk()) v = 'cases';
+  ['cases', 'elig', 'team', 'dsa', 'me'].forEach(x => show('v-' + x, x === v));
+  $('vTitle').textContent = { cases: 'Cases', elig: 'Eligibility', team: 'Team', dsa: 'DSA recruitment', me: 'Profile' }[v];
+  if (v === 'dsa') renderDsa();
   if (v === 'elig' && !$('elig')) { $('v-elig').innerHTML = '<iframe id="elig" src="eligibility.html?app=1" title="Eligibility"></iframe>' }
 }
 window.appNewCase = d => { localStorage.setItem('app_pending_case', JSON.stringify(d)); openPending() };
@@ -195,6 +199,65 @@ $('v-team').addEventListener('click', async e => {
   if (a === 'reset') { try { await F.sendPasswordResetEmail(auth, u.email); $('teamNote').textContent = u.email + ' par password set karne ka link bhej diya.' } catch (err) { $('teamNote').textContent = authErr(err) } return }
 });
 
+
+
+/* ---------- DSA recruitment (sirf Admin + jinhe Admin access de) ---------- */
+const DSA_URL = 'https://atharvafinvisor-jpg.github.io/atharva-case-login/dsa.html';
+const DSA_ST = ['New', 'In review', 'Approved', 'Rejected'];
+const dsaOk = () => !!me && me.active && (me.role === 'admin' || dsaAcl.includes(me.uid));
+const fmtD = t => t ? new Date(t).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+function dsaGate() {
+  if (!me) return; const ok = dsaOk(); show('navDsa', ok);
+  if (ok && !dsaOn) { dsaOn = true; unsub.push(F.onSnapshot(F.collection(db, 'dsaApps'), s => { dsaApps = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderDsa() }, e => { $('dList').innerHTML = `<div class="empty">${esc(authErr(e))}</div>` })) }
+  if (!ok && view === 'dsa') go('cases');
+  if (view === 'dsa') renderDsa();
+}
+function renderDsa() {
+  if (!dsaOk()) return;
+  $('dLinkWa').href = 'https://wa.me/?text=' + encodeURIComponent('Atharva Finvisor DSA partner registration: apni details, documents (PAN, Aadhaar, bank statement, photo, GST) aur agreement yahan bharein 👉 ' + DSA_URL);
+  const c = k => dsaApps.filter(a => (a.status || 'New') === k).length;
+  $('dStats').innerHTML = [['Total', dsaApps.length], ['New', c('New')], ['In review', c('In review')], ['Approved', c('Approved')], ['Rejected', c('Rejected')]].map(([k, n]) => `<div class="stat"><b>${n}</b><span>${k}</span></div>`).join('');
+  const q = dsaQ.toLowerCase(), l = dsaApps.filter(a => !q || [a.name, a.mobile, a.city, a.pan, a.firm].join(' ').toLowerCase().includes(q));
+  $('dList').innerHTML = l.length ? l.map(a => `<button class="row" data-dsa="${esc(a.id)}"><b>${esc(a.name)}</b><span class="r"><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span></span><span class="s">${esc(a.mobile)} · ${esc(a.city)}${a.firm ? ' · ' + esc(a.firm) : ''} · ${esc(fmtD(a.createdAt))}${a.agreed ? ' · ✍️ Agreement signed' : ''}</span></button>`).join('') : '<div class="empty">Abhi koi DSA application nahi. Upar wala link naye DSA ko bhejiye.</div>';
+  const isA = me.role === 'admin'; show('dAccess', isA);
+  if (isA) { const ppl = users.filter(u => u.uid !== me.uid && u.active && u.role !== 'pending' && u.role !== 'admin'); $('dAccList').innerHTML = ppl.length ? ppl.map(u => `<label class="row" style="display:flex;gap:10px;align-items:center;margin:0 0 6px;font-weight:600;color:var(--ink)"><input type="checkbox" data-acc="${esc(u.uid)}" ${dsaAcl.includes(u.uid) ? 'checked' : ''} style="width:22px;min-height:22px;height:22px"> ${esc(u.name)} <span class="st">${esc(ROLE[u.role] || u.role)}</span></label>`).join('') : '<p class="note">Team mein koi aur member nahi.</p>' }
+}
+$('dQ').oninput = e => { dsaQ = e.target.value; renderDsa() };
+$('dLinkCopy').onclick = async () => { try { await navigator.clipboard.writeText(DSA_URL); $('dLinkMsg').className = 'msg ok'; $('dLinkMsg').textContent = 'Link copy ho gaya: ' + DSA_URL } catch (e) { $('dLinkMsg').className = 'msg'; $('dLinkMsg').textContent = DSA_URL } };
+$('dAccList').addEventListener('change', async e => { const id = e.target.dataset.acc; if (!id) return; const uids = new Set(dsaAcl); e.target.checked ? uids.add(id) : uids.delete(id); try { await F.setDoc(F.doc(db, 'dsaAcl', 'main'), { uids: [...uids], by: me.uid, at: Date.now() }); $('dAccMsg').className = 'msg ok'; $('dAccMsg').textContent = 'Access update ho gaya.' } catch (err) { e.target.checked = !e.target.checked; $('dAccMsg').className = 'msg err'; $('dAccMsg').textContent = authErr(err) } });
+$('dList').addEventListener('click', e => { const b = e.target.closest('[data-dsa]'); if (b) openDsa(b.dataset.dsa) });
+$('dClose').onclick = () => show('dSheet', false);
+let dsaCur = null;
+function openDsa(id) {
+  const a = dsaApps.find(x => x.id === id); if (!a) return; dsaCur = a;
+  const row = (k, v) => v ? `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>` : '';
+  $('dTitle').textContent = a.name;
+  $('dBody').innerHTML = `
+    <p><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span> <span class="note">· Aaya: ${esc(fmtD(a.createdAt))} · Ref ${esc(a.id.slice(0, 10))}</span></p>
+    <h3 style="margin-top:12px">Details</h3><dl class="dl">${row('Naam', a.name)}${row('Mobile', a.mobile)}${row('Email', a.email)}${row('Firm', a.firm)}${row('City', a.city)}${row('PIN', a.pin)}${row('Address', a.address)}${row('PAN', a.pan)}${row('Aadhaar', a.aadhaar)}${row('GSTIN', a.gstin)}</dl>
+    <h3>Bank</h3><dl class="dl">${row('Account holder', a.bank && a.bank.holder)}${row('Account no', a.bank && a.bank.acno)}${row('IFSC', a.bank && a.bank.ifsc)}${row('Bank', a.bank && a.bank.name)}</dl>
+    <h3>Documents</h3><div id="dFiles">${(a.files || []).map(f => `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">${esc(f.kind)}</b> <span class="note">${esc(f.name)}</span></span><button class="ghost sm" data-file="${esc(f.key)}">Dekhein</button></div>`).join('') || '<p class="note">Koi document nahi.</p>'}</div>
+    <h3 style="margin-top:12px">Agreement</h3>
+    <p class="note" style="margin:4px 0">${a.agreed ? '✅ Sweekar kiya' : '❌ Sweekar nahi'} · Sign naam: <b>${esc(a.signName || '')}</b> · ${esc(fmtD(a.agreedAt))} · <a href="${esc(a.agreementFile || 'dsa-agreement.pdf')}" target="_blank" rel="noopener">Agreement PDF</a></p>
+    ${a.sign ? `<img src="${esc(a.sign)}" alt="Signature of ${esc(a.signName || a.name)}" style="max-width:100%;width:340px;border:1px solid var(--line);border-radius:10px;background:#fff">` : ''}
+    <h3 style="margin-top:16px">Status</h3>
+    <div class="g2"><div><label for="dSt">Status</label><select id="dSt">${opt(DSA_ST, a.status || 'New')}</select></div><div><label for="dCode">DSA code (approve par)</label><input id="dCode" value="${esc(a.code || '')}"></div></div>
+    <label for="dRem">Remarks</label><textarea id="dRem" rows="2">${esc(a.remark || '')}</textarea>
+    <div class="bar"><button id="dSave" style="flex:1">Save</button>${me.role === 'admin' ? '<button class="ghost" id="dDel">Delete</button>' : ''}</div>
+    <p class="msg" id="dMsg" aria-live="polite"></p>
+    ${a.reviewedAt ? `<p class="note">Last update: ${esc(a.reviewedByName || '')} · ${esc(fmtD(a.reviewedAt))}</p>` : ''}`;
+  show('dSheet', true); $('dSheet').scrollTop = 0;
+}
+$('dBody').addEventListener('click', async e => {
+  const a = dsaCur; if (!a) return; const msg = $('dMsg');
+  const fk = e.target.dataset.file;
+  if (fk) { const b = e.target; b.textContent = 'Khul raha hai…'; try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const parts = snap.docs.map(d => d.data()).filter(x => x.key === fk).sort((x, y) => x.i - y.i); if (!parts.length) throw new Error('File nahi mili'); const bin = atob(parts.map(p => p.data).join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)u8[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u8], { type: parts[0].type })); const w = window.open(url, '_blank'); if (!w) { const l = document.createElement('a'); l.href = url; l.download = parts[0].name; l.click() } b.textContent = 'Dekhein' } catch (err) { b.textContent = 'Dekhein'; msg.className = 'msg err'; msg.textContent = authErr(err) } return }
+  if (e.target.id === 'dSave') { try { await F.updateDoc(F.doc(db, 'dsaApps', a.id), { status: $('dSt').value, code: $('dCode').value.trim(), remark: $('dRem').value.trim(), reviewedBy: me.uid, reviewedByName: me.name, reviewedAt: Date.now() }); msg.className = 'msg ok'; msg.textContent = 'Save ho gaya.' } catch (err) { msg.className = 'msg err'; msg.textContent = authErr(err) } return }
+  if (e.target.id === 'dDel') {
+    if (e.target.dataset.arm !== '1') { e.target.dataset.arm = '1'; e.target.textContent = 'Pakka? Hamesha ke liye delete'; msg.className = 'msg err'; msg.textContent = 'Dobara dabane par ' + a.name + ' ki application aur saare documents hamesha ke liye mit jaayenge.'; return }
+    try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const b = F.writeBatch(db); snap.docs.forEach(d => b.delete(d.ref)); b.delete(F.doc(db, 'dsaApps', a.id)); await b.commit(); show('dSheet', false) } catch (err) { msg.className = 'msg err'; msg.textContent = authErr(err) }
+  }
+});
 
 /* ---------- profile + admin export ---------- */
 function renderMe() { if (!me) return; $('meName').textContent = me.name; $('meInfo').textContent = me.email + ' · ' + ROLE[me.role] + (me.tl ? ' · TL: ' + me.tl : ''); $('mName').value = me.name; $('mMob').value = me.mobile || '' }
