@@ -766,7 +766,7 @@ function renderOdSum(){
   stm.forEach((x,i)=>{const el=$('ods'+i);if(el)el.innerHTML=''});
   odSum.forEach(o=>{const el=$('ods'+o.i);if(!el)return;
     const cls=o.util==null?'warn':o.over?'bad':o.util>90?'bad':o.util>75?'warn':'ok';
-    el.innerHTML=`<div class="chk" style="margin-top:8px"><div class="${cls}"><b>OD / CC account</b>${o.lim?` · Limit ${esc(lakh(o.lim))} · Avg utilisation <b>${o.util.toFixed(0)}%</b> (${esc(inr(Math.round(o.used)))}) · Avg available ${esc(inr(Math.round(o.avail)))}`:' · Enter the sanctioned OD limit to calculate utilisation.'}</div>
+    el.innerHTML=`<div class="chk" style="margin-top:8px"><div class="${cls}"><b>OD / CC account</b>${o.auto?' (auto-detected: balance is negative / Dr in this statement)':''}${o.lim?` · Limit ${esc(lakh(o.lim))} · Avg utilisation <b>${o.util.toFixed(0)}%</b> (${esc(inr(Math.round(o.used)))}) · Avg available ${esc(inr(Math.round(o.avail)))}`:' · Balance shown negative means money used from OD. Enter the sanctioned OD limit above — ABB will then be calculated as available balance (limit − used).'}</div>
     ${o.lim?`<div class="${o.over?'bad':'ok'}">${o.over?'Over-limit: peak usage '+esc(inr(Math.round(o.peakUse)))+' is above the limit. Most lenders treat this as overdrawn.':'Peak usage '+esc(inr(Math.round(o.peakUse)))+' — within the limit.'}</div>
     <div class="ok">OD interest at ${esc(o.roi)}% on average usage ≈ <b>${esc(inr(Math.round(o.int)))}/month</b> <button type="button" class="ghost sm" data-odobl="${o.i}" style="min-height:30px;padding:2px 8px;font-size:12px;margin-left:6px">Add to obligation</button></div>
     <div class="scroll"><table class="eg" style="margin-top:6px"><thead><tr><th style="text-align:left">Month</th>${o.months.map(m=>`<th>${esc(mLabel(m.k))}</th>`).join('')}</tr></thead><tbody><tr><td class="l">Utilisation</td>${o.months.map(m=>`<td class="${m.util>100?'bad':m.util>75?'':'ok'}">${m.util==null?'—':m.util.toFixed(0)+'%'}</td>`).join('')}</tr></tbody></table></div>
@@ -777,9 +777,10 @@ $('stSlots').addEventListener('click',e=>{const k=e.target.dataset.odobl;if(k==n
 function stCombine(){
   const act=stm.map((x,i)=>[x,i]).filter(([x])=>x);
   sLines=[];act.forEach(([x,i])=>x.sl.forEach(l=>{l.a=i+1;sLines.push(l)}));
+  let reR=0;act.forEach(([x])=>{if(x.abb&&!x.atype&&(x.abb.abb<0||x.abb.months.filter(m=>m.abb<0).length>=Math.ceil(x.abb.months.length/2))){x.atype='Overdraft (OD / CC)';x.odRoi=x.odRoi||11;x.autoOd=1;reR=1}});if(reR)stRender();
   const odOf=x=>/Overdraft/.test(x.atype||'')&&x.abb&&x.odLim>0;
-  abbRes=mergeAbb(act.map(([x])=>!x.abb?null:odOf(x)?{...x.abb,months:x.abb.months.map(m=>({...m,abb:m.abb+x.odLim})),abb:x.abb.abb+x.odLim,min:x.abb.min+x.odLim,od:1}:x.abb).filter(Boolean));
-  odSum=act.filter(([x])=>/Overdraft/.test(x.atype||'')&&x.abb).map(([x,i])=>{const lim=x.odLim||0,m6=x.abb.months.slice(-6),avgBal=m6.reduce((a,m)=>a+m.abb,0)/Math.max(1,m6.length),used=Math.max(0,-avgBal),util=lim?used/lim*100:null,peakUse=Math.max(0,-x.abb.min),roi=x.odRoi||11;return {i,bank:x.bank||('Statement '+(i+1)),lim,avgBal,used,util,avail:lim?lim-used:null,peakUse,over:lim?peakUse>lim:false,int:used*roi/1200,roi,months:m6.map(m=>({k:m.k,used:Math.max(0,-m.abb),util:lim?Math.max(0,-m.abb)/lim*100:null}))}});
+  abbRes=mergeAbb(act.map(([x])=>!x.abb?null:odOf(x)?{...x.abb,months:x.abb.months.map(m=>({...m,abb:Math.max(0,m.abb+x.odLim)})),abb:Math.max(0,x.abb.abb+x.odLim),min:Math.max(0,x.abb.min+x.odLim),od:1}:x.abb).filter(Boolean));
+  odSum=act.filter(([x])=>/Overdraft/.test(x.atype||'')&&x.abb).map(([x,i])=>{const lim=x.odLim||0,m6=x.abb.months.slice(-6),avgBal=m6.reduce((a,m)=>a+m.abb,0)/Math.max(1,m6.length),used=Math.max(0,-avgBal),util=lim?used/lim*100:null,peakUse=Math.max(0,-x.abb.min),roi=x.odRoi||11;return {i,bank:x.bank||('Statement '+(i+1)),lim,avgBal,used,util,avail:lim?Math.max(0,lim-used):null,auto:x.autoOd,peakUse,over:lim?peakUse>lim:false,int:used*roi/1200,roi,months:m6.map(m=>({k:m.k,used:Math.max(0,-m.abb),util:lim?Math.max(0,-m.abb)/lim*100:null}))}});
   renderOdSum();
   renderAbb();applyStmt();$('sOut').hidden=!act.length;if(act.length)renderS();
   $('sMsg').textContent=act.length>1?act.length+' statements combined. ABB and credits are summed across accounts; transfers between own accounts can double-count credits, so check carefully.':'';
