@@ -10,7 +10,7 @@ const nnum = v => { const x = parseFloat(String(v ?? '').replace(/[,₹\s]/g, ''
 const show = (id, on) => { $(id).hidden = !on };
 const authErr = e => {
   const c = (e && e.code) || '';
-  return ({ 'auth/invalid-credential': 'Email ya password galat hai.', 'auth/wrong-password': 'Password galat hai.', 'auth/user-not-found': 'Is email se koi account nahi.', 'auth/email-already-in-use': 'Is email se account pehle se hai — Login karein.', 'auth/weak-password': 'Password kam se kam 6 akshar ka.', 'auth/invalid-email': 'Email sahi nahi hai.', 'auth/network-request-failed': 'Internet nahi chal raha.', 'auth/too-many-requests': 'Bahut koshish ho gayi, thodi der baad try karein.', 'permission-denied': 'Is kaam ki permission nahi hai.' })[c] || ('Dikkat: ' + (e && e.message || e));
+  return ({ 'auth/invalid-credential': 'Incorrect email or password.', 'auth/wrong-password': 'Incorrect password.', 'auth/user-not-found': 'No account with this email.', 'auth/email-already-in-use': 'An account with this email already exists — please log in.', 'auth/weak-password': 'Password must be at least 6 characters.', 'auth/invalid-email': 'Invalid email.', 'auth/network-request-failed': 'No internet connection.', 'auth/too-many-requests': 'Too many attempts; try again later.', 'permission-denied': 'You do not have permission for this.' })[c] || ('Error: ' + (e && e.message || e));
 };
 
 const PRODS = ['PL', 'BL', 'HL', 'LAP', 'Flexi OD / DOD', 'Car loan', 'CA loan', 'Working capital', 'MSME / CGTMSE', 'Other'];
@@ -28,11 +28,11 @@ let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = []
 
 /* ---------- boot ---------- */
 (async () => {
-  if (/PASTE_/.test(firebaseConfig.apiKey)) { $('bootMsg').textContent = 'Setup baaki: www/firebase-config.js mein Firebase config daalein (README dekhein).'; return }
+  if (/PASTE_/.test(firebaseConfig.apiKey)) { $('bootMsg').textContent = 'Setup pending: add the Firebase config to www/firebase-config.js (see README).'; return }
   try {
     const [a, au, fs] = await Promise.all([import(G + 'firebase-app.js'), import(G + 'firebase-auth.js'), import(G + 'firebase-firestore.js')]);
     F = { ...a, ...au, ...fs };
-  } catch (e) { $('bootMsg').textContent = 'Internet nahi mila. Net on karke app dobara kholein.'; return }
+  } catch (e) { $('bootMsg').textContent = 'No internet. Turn on data and reopen the app.'; return }
   const app = F.initializeApp(firebaseConfig);
   auth = F.getAuth(app);
   try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache() }) } catch (e) { db = F.getFirestore(app) }
@@ -49,7 +49,7 @@ async function onUser(u) {
     const ref = F.doc(db, 'users', u.uid);
     const isOwner = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((u.email || '').toLowerCase());
     const snap = await F.getDoc(ref);
-    if (!snap.exists() && !isOwner) { const em = u.email; await F.signOut(auth); $('aMsg').className = 'msg err'; $('aMsg').textContent = em + ' Atharva CRM team mein registered nahi hai. CRM Admin se account banwayein.'; return }
+    if (!snap.exists() && !isOwner) { const em = u.email; await F.signOut(auth); $('aMsg').className = 'msg err'; $('aMsg').textContent = em + ' is not registered in the Atharva CRM team. Ask the CRM Admin to create an account.'; return }
     if (!snap.exists()) { rawMe = { name: 'Ajay Shukla', email: u.email, role: 'Admin', active: true }; reNorm(); route() }
     else unsub.push(F.onSnapshot(ref, s => { rawMe = s.data() || {}; reNorm(); route() }));
   } catch (e) { show('pending', true); $('pendMsg').textContent = authErr(e) }
@@ -59,7 +59,7 @@ function route() {
   const ok = me && me.active && me.role !== 'pending';
   show('pending', !ok); show('main', !!ok);
   window.APP_OK = !!ok;
-  if (!ok) { $('pendMsg').textContent = me && me.role !== 'pending' && !me.active ? 'Aapka account inactive hai. Admin se baat karein.' : 'Aapka account ban gaya hai. Admin ke approve karte hi app khul jayega.'; return }
+  if (!ok) { $('pendMsg').textContent = me && me.role !== 'pending' && !me.active ? 'Your account is inactive. Please contact the Admin.' : 'Your account has been created. The app opens as soon as the Admin approves it.'; return }
   $('meChip').textContent = me.name + ' · ' + ROLE[me.role];
   show('navTeam', me.role === 'admin' || me.role === 'tl');
   show('adminTools', me.role === 'admin');
@@ -82,18 +82,18 @@ let upMode = false;
 const setUp = m => { upMode = m; $('sIn').setAttribute('aria-pressed', !m); $('sUp').setAttribute('aria-pressed', m); show('upOnly', m); $('aGo').textContent = m ? 'Account banayein' : 'Login'; $('aPass').autocomplete = m ? 'new-password' : 'current-password'; $('aMsg').textContent = '' };
 $('sIn').onclick = () => setUp(false); $('sUp').onclick = () => setUp(false);
 $('af').addEventListener('submit', async e => {
-  e.preventDefault(); const em = $('aEmail').value.trim(), pw = $('aPass').value, msg = $('aMsg'); msg.className = 'msg'; msg.textContent = 'Ruko…';
+  e.preventDefault(); const em = $('aEmail').value.trim(), pw = $('aPass').value, msg = $('aMsg'); msg.className = 'msg'; msg.textContent = 'Please wait…';
   try {
     if (upMode) {
       const nm = $('aName').value.trim(), mob = $('aMob').value.replace(/[^\d]/g, '').slice(-10);
-      if (!nm) { msg.className = 'msg err'; msg.textContent = 'Naam daalein.'; return }
-      if (mob && !/^[6-9]\d{9}$/.test(mob)) { msg.className = 'msg err'; msg.textContent = 'Mobile 10 digit ka.'; return }
+      if (!nm) { msg.className = 'msg err'; msg.textContent = 'Enter your name.'; return }
+      if (mob && !/^[6-9]\d{9}$/.test(mob)) { msg.className = 'msg err'; msg.textContent = 'Mobile must be 10 digits.'; return }
       localStorage.setItem('pendingProfile', JSON.stringify({ name: nm, mobile: mob }));
       await F.createUserWithEmailAndPassword(auth, em, pw);
     } else await F.signInWithEmailAndPassword(auth, em, pw);
   } catch (err) { msg.className = 'msg err'; msg.textContent = authErr(err) }
 });
-$('aForgot').onclick = async () => { const em = $('aEmail').value.trim(), msg = $('aMsg'); if (!em) { msg.className = 'msg err'; msg.textContent = 'Pehle email daalein.'; return } try { await F.sendPasswordResetEmail(auth, em); msg.className = 'msg ok'; msg.textContent = 'Password reset ka link email par bhej diya.' } catch (e) { msg.className = 'msg err'; msg.textContent = authErr(e) } };
+$('aForgot').onclick = async () => { const em = $('aEmail').value.trim(), msg = $('aMsg'); if (!em) { msg.className = 'msg err'; msg.textContent = 'Enter your email first.'; return } try { await F.sendPasswordResetEmail(auth, em); msg.className = 'msg ok'; msg.textContent = 'Password reset link sent to your email.' } catch (e) { msg.className = 'msg err'; msg.textContent = authErr(e) } };
 $('pOut').onclick = $('mOut').onclick = () => F.signOut(auth);
 $('pRe').onclick = () => location.reload();
 
@@ -118,7 +118,7 @@ function renderCases() {
   if (!me) return;
   const fb = $('fBy'); const showBy = me.role !== 'telecaller' && me.role !== 'subdsa';
   fb.hidden = !showBy;
-  if (showBy) { const cur = fb.value; const names = [...new Set(cases.map(c => c.byName).filter(Boolean))].sort(); fb.innerHTML = '<option value="">Sab telecaller</option>' + names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('') }
+  if (showBy) { const cur = fb.value; const names = [...new Set(cases.map(c => c.byName).filter(Boolean))].sort(); fb.innerHTML = '<option value="">All telecallers</option>' + names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('') }
   const cnt = s => cases.filter(c => c.st === s);
   const disb = cnt('Disbursed').reduce((a, c) => a + nnum(c.sanc || c.amt), 0);
   $('stats').innerHTML = [['', 'Total', cases.length], ['Logged in', 'Login', cnt('Logged in').length], ['Query', 'Query', cnt('Query').length], ['Sanctioned', 'Sanction', cnt('Sanctioned').length + cnt('Credit approved').length], ['Disbursed', 'Disbursed', cnt('Disbursed').length, lakh(disb)], ['Rejected', 'Reject', cnt('Rejected').length]]
@@ -128,7 +128,7 @@ function renderCases() {
   const l = cases.filter(c => (!stF || c.st === stF || (stF === 'Sanctioned' && c.st === 'Credit approved')) && (!by || c.byName === by) && (!q || [c.name, c.bank, c.byName, c.rem, c.prod].join(' ').toLowerCase().includes(q)));
   $('list').innerHTML = l.length ? l.map(c => `<button class="row" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><span class="r">${c.amt ? esc(lakh(c.amt)) : ''}</span>
     <span class="s">${esc(c.prod)} · ${esc(c.bank)} · <span class="st ${esc((c.st || '').split(' ')[0])}">${esc(c.st)}</span>${showBy ? ' · ' + esc(c.byName) : ''}${c.fol && c.fol <= td && !['Disbursed', 'Rejected'].includes(c.st) ? ' · <b style="color:var(--bad)">Follow-up ' + esc(c.fol) + '</b>' : ''}${c.rem ? '<br>' + esc(c.rem) : ''}</span></button>`).join('')
-    : `<div class="empty">${cases.length ? 'Is filter mein koi case nahi.' : 'Abhi koi case nahi. Neeche "+ New case" dabayein, ya Eligibility se case banayein.'}</div>`;
+    : `<div class="empty">${cases.length ? 'No cases in this filter.' : 'No cases yet. Tap "+ New case" below, or create one from Eligibility.'}</div>`;
 }
 $('stats').onclick = e => { const b = e.target.closest('.stat'); if (b) { stF = b.dataset.s === stF ? '' : b.dataset.s; renderCases() } };
 $('q').oninput = renderCases; $('fBy').onchange = renderCases;
@@ -154,16 +154,16 @@ function openCase(c, pre) {
 $('shClose').onclick = () => show('sheet', false);
 let delArm = false;
 $('cDel').onclick = async e => {
-  if (!delArm) { delArm = true; e.target.textContent = 'Pakka delete?'; setTimeout(() => { delArm = false; e.target.textContent = 'Delete' }, 4000); return }
+  if (!delArm) { delArm = true; e.target.textContent = 'Delete permanently?'; setTimeout(() => { delArm = false; e.target.textContent = 'Delete' }, 4000); return }
   try { await F.deleteDoc(F.doc(db, 'cases', editId)); show('sheet', false) } catch (err) { $('cMsg').className = 'msg err'; $('cMsg').textContent = authErr(err) }
 };
 $('cf').addEventListener('submit', async e => {
-  e.preventDefault(); const msg = $('cMsg'); msg.className = 'msg'; msg.textContent = 'Save ho raha hai…';
+  e.preventDefault(); const msg = $('cMsg'); msg.className = 'msg'; msg.textContent = 'Saving…';
   const byUid = (me.role === 'admin' || me.role === 'tl') && $('cBy').value ? $('cBy').value : me.uid;
   const byU = byUid === me.uid ? me : users.find(u => u.uid === byUid) || me;
   const tl = byU.role === 'tl' ? byU.name : (byU.tl || (me.role === 'tl' ? me.name : ''));
   const o = { name: $('cName').value.trim(), prod: $('cProd').value, bank: $('cBank').value, amt: nnum($('cAmt').value), cib: parseInt($('cCib').value) || null, date: $('cDate').value, st: $('cSt').value, sanc: nnum($('cSanc').value) || null, rem: $('cRem').value.trim(), fol: $('cFol').value, by: byUid, byName: byU.name, tl, updatedAt: Date.now() };
-  if (!o.name) { msg.className = 'msg err'; msg.textContent = 'Customer ka naam daalein.'; return }
+  if (!o.name) { msg.className = 'msg err'; msg.textContent = 'Enter the customer name.'; return }
   try {
     if (editId) {
       const old = cases.find(c => c.id === editId) || {};
@@ -181,11 +181,11 @@ $('cf').addEventListener('submit', async e => {
 function renderTeam() {
   if (!me || (me.role !== 'admin' && me.role !== 'tl')) return;
   const isA = me.role === 'admin';
-  $('teamNote').textContent = isA ? 'Team member CRM Admin website se add / approve hote hain. Wahi email-password is app mein bhi chalta hai. Role, team leader ya kisi ko band karna bhi CRM Admin se.' : 'Aapki team (sirf dekh sakte hain; badlaav Admin karega).';
+  $('teamNote').textContent = isA ? 'Team members are added / approved on the CRM Admin website. The same email and password work in this app. Roles, team leaders and deactivation are also managed in the CRM Admin.' : 'Your team (view only; changes are made by the Admin).';
   const pend = users.filter(u => u.role === 'pending');
-  $('pendList').innerHTML = isA && pend.length ? '<p class="note">' + pend.length + ' naye account CRM mein approval ka intezaar kar rahe hain. CRM Admin website par approve karein.</p>' : '';
+  $('pendList').innerHTML = isA && pend.length ? '<p class="note">' + pend.length + ' new account(s) awaiting approval in the CRM. Approve them on the CRM Admin website.</p>' : '';
   const list = users.filter(u => u.role !== 'pending' && (isA || u.tl === me.name || u.uid === me.uid)).sort((a, b) => (a.active === b.active ? 0 : a.active ? -1 : 1) || a.name.localeCompare(b.name));
-  $('teamList').innerHTML = list.length ? list.map(u => userCard(u, false)).join('') : '<div class="empty">Abhi team mein koi nahi.</div>';
+  $('teamList').innerHTML = list.length ? list.map(u => userCard(u, false)).join('') : '<div class="empty">No team members yet.</div>';
 }
 function userCard(u, pend) {
   const isA = me.role === 'admin', cs = cases.filter(c => c.by === u.uid), dis = cs.filter(c => c.st === 'Disbursed');
@@ -193,12 +193,12 @@ function userCard(u, pend) {
   return `<div class="row" style="display:block;${u.active === false && !pend ? 'opacity:.6' : ''}" data-u="${esc(u.uid)}">
     <b>${esc(u.name)}</b> <span class="st">${esc(ROLE[u.role] || u.role)}${u.active === false && !pend ? ' · inactive' : ''}</span>
     <div class="note">${esc(u.email)}${u.mobile ? ' · ' + esc(u.mobile) : ''}${u.tl ? ' · TL: ' + esc(u.tl) : ''}${pend ? '' : ' · ' + cs.length + ' cases, ' + dis.length + ' disbursed'}</div>
-    ${isA && u.uid !== me.uid ? `<div class="bar" style="margin-top:8px"><button class="ghost sm" data-a="reset">Password link bhejein</button></div>` : ''}
+    ${isA && u.uid !== me.uid ? `<div class="bar" style="margin-top:8px"><button class="ghost sm" data-a="reset">Send password link</button></div>` : ''}
   </div>`;
 }
 $('v-team').addEventListener('click', async e => {
   const a = e.target.dataset.a; if (!a) return; const card = e.target.closest('[data-u]'), uid = card.dataset.u, u = users.find(x => x.uid === uid);
-  if (a === 'reset') { try { await F.sendPasswordResetEmail(auth, u.email); $('teamNote').textContent = u.email + ' par password set karne ka link bhej diya.' } catch (err) { $('teamNote').textContent = authErr(err) } return }
+  if (a === 'reset') { try { await F.sendPasswordResetEmail(auth, u.email); $('teamNote').textContent = u.email + ': password setup link sent.' } catch (err) { $('teamNote').textContent = authErr(err) } return }
 });
 
 
@@ -206,13 +206,13 @@ $('v-team').addEventListener('click', async e => {
 
 /* ---------- home + EMI calculator ---------- */
 const HP = [
-  { k: 'pl', n: 'Personal Loan', t: 'Salaried · bina guarantee', roi: 10.5, y: 5, p: 'PL', a: 1000000 },
+  { k: 'pl', n: 'Personal Loan', t: 'Salaried · no guarantor', roi: 10.5, y: 5, p: 'PL', a: 1000000 },
   { k: 'bl', n: 'Business Loan', t: 'Self-employed · unsecured', roi: 14, y: 4, p: 'BL', a: 2000000 },
   { k: 'prof', n: 'Doctor / CA / Professional', t: 'Professional loan', roi: 11, y: 5, p: 'CA loan', a: 2500000 },
   { k: 'hl', n: 'Home Loan', t: 'Purchase · construction · BT', roi: 8.5, y: 20, p: 'HL', a: 5000000 },
   { k: 'lap', n: 'Loan Against Property', t: 'Residential / commercial', roi: 9.5, y: 15, p: 'LAP', a: 5000000 },
   { k: 'car', n: 'Car Loan', t: 'New / used car', roi: 9, y: 7, p: 'Car loan', a: 800000 },
-  { k: 'od', n: 'Flexi OD / DOD', t: 'Interest sirf use par', roi: 11, y: 5, p: 'Flexi OD / DOD', a: 2000000, od: 1 },
+  { k: 'od', n: 'Flexi OD / DOD', t: 'Interest only on usage', roi: 11, y: 5, p: 'Flexi OD / DOD', a: 2000000, od: 1 },
   { k: 'wc', n: 'Working Capital / MSME', t: 'CC / OD · CGTMSE', roi: 11, y: 5, p: 'Working capital', a: 5000000 },
   { k: 'eq', n: 'Industrial Equipment', t: 'Machinery finance', roi: 12, y: 5, p: 'MSME / CGTMSE', a: 3000000 }
 ];
@@ -222,10 +222,10 @@ function renderHome() {
   if (!me) return;
   $('hName').textContent = (me.name || '').split(' ')[0];
   const mon = today().slice(0, 7), mine = cases, mth = mine.filter(c => (c.date || '').slice(0, 7) === mon), dis = mth.filter(c => c.st === 'Disbursed');
-  $('hStats').innerHTML = [['Is mahine login', mth.length], ['Disbursed', dis.length + ' · ' + lakh(dis.reduce((s, c) => s + (+c.sanc || +c.amt || 0), 0))], ['Open cases', mine.filter(c => !['Disbursed', 'Rejected'].includes(c.st)).length]].map(([k, v]) => `<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  $('hStats').innerHTML = [['Logins this month', mth.length], ['Disbursed', dis.length + ' · ' + lakh(dis.reduce((s, c) => s + (+c.sanc || +c.amt || 0), 0))], ['Open cases', mine.filter(c => !['Disbursed', 'Rejected'].includes(c.st)).length]].map(([k, v]) => `<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
   if (!$('hProds').dataset.done) {
     $('hProds').dataset.done = 1;
-    $('hProds').innerHTML = HP.map(x => `<button class="prod" data-hp="${x.k}" aria-pressed="${x.k === hSel}"><b>${esc(x.n)}</b><span>${esc(x.t)}</span><br><i>${x.roi}% se · ${x.y} saal tak</i></button>`).join('');
+    $('hProds').innerHTML = HP.map(x => `<button class="prod" data-hp="${x.k}" aria-pressed="${x.k === hSel}"><b>${esc(x.n)}</b><span>${esc(x.t)}</span><br><i>${x.roi}% onwards · up to ${x.y} years</i></button>`).join('');
     $('eProd').innerHTML = HP.map(x => `<option value="${x.k}">${esc(x.n)}</option>`).join('');
     setProd(hSel, true);
   }
@@ -240,11 +240,11 @@ function calcEmi(sync) {
   const P = +$('eAmt').value, r = +$('eRoi').value, y = +$('eTen').value, n = y * 12, x = HP.find(p => p.k === hSel);
   if (sync) { $('eAmtN').value = P.toLocaleString('en-IN'); $('eRoiN').value = r; $('eTenN').value = y }
   const e = emiOf(P, r, n), tot = e * n, int = tot - P;
-  $('eLab').textContent = x.od ? 'Term loan jaisa EMI (tulna ke liye)' : 'Monthly EMI';
+  $('eLab').textContent = x.od ? 'Equivalent term-loan EMI (for comparison)' : 'Monthly EMI';
   $('eEmi').textContent = inr(e); $('eP').textContent = lakh(P); $('eI').textContent = lakh(int); $('eT').textContent = lakh(tot);
   const pp = Math.round(P / tot * 100); $('ePbar').style.width = pp + '%'; $('eIbar').style.width = (100 - pp) + '%';
   show('eOd', !!x.od);
-  if (x.od) { const io = P * r / 1200, drop = P / n; $('eOd').innerHTML = `<b>Flexi OD:</b> poori limit use karein to sirf interest ≈ <b>${inr(io)}</b>/mahina; aadhi use par ≈ ${inr(io / 2)}. <b>Dropline (DOD):</b> limit har mahine ${inr(drop)} ghatti hai; pehle mahine interest ≈ ${inr(io)}.` }
+  if (x.od) { const io = P * r / 1200, drop = P / n; $('eOd').innerHTML = `<b>Flexi OD:</b> interest only, at full utilisation ≈ <b>${inr(io)}</b>/month; at half utilisation ≈ ${inr(io / 2)}. <b>Dropline (DOD):</b> the limit reduces by ${inr(drop)} every month; first-month interest ≈ ${inr(io)}.` }
 }
 $('hProds').addEventListener('click', e => { const b = e.target.closest('[data-hp]'); if (b) { setProd(b.dataset.hp); $('emiH').scrollIntoView({ behavior: 'smooth', block: 'start' }) } });
 $('eProd').onchange = e => setProd(e.target.value);
@@ -270,17 +270,17 @@ function dsaGate() {
 }
 function renderDsa() {
   if (!dsaOk()) return;
-  $('dLinkWa').href = 'https://wa.me/?text=' + encodeURIComponent('Atharva Finvisor DSA partner registration: apni details, documents (PAN, Aadhaar, bank statement, photo, GST) aur agreement yahan bharein 👉 ' + DSA_URL);
+  $('dLinkWa').href = 'https://wa.me/?text=' + encodeURIComponent('Atharva Finvisor DSA partner registration: submit your details, documents (PAN, Aadhaar, bank statement, photo, GST) and sign the agreement here 👉 ' + DSA_URL);
   const c = k => dsaApps.filter(a => (a.status || 'New') === k).length;
   $('dStats').innerHTML = [['Total', dsaApps.length], ['New', c('New')], ['In review', c('In review')], ['Approved', c('Approved')], ['Rejected', c('Rejected')]].map(([k, n]) => `<div class="stat"><b>${n}</b><span>${k}</span></div>`).join('');
   const q = dsaQ.toLowerCase(), l = dsaApps.filter(a => !q || [a.name, a.mobile, a.city, a.pan, a.firm].join(' ').toLowerCase().includes(q));
-  $('dList').innerHTML = l.length ? l.map(a => `<button class="row" data-dsa="${esc(a.id)}"><b>${esc(a.name)}</b><span class="r"><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span></span><span class="s">${esc(a.mobile)} · ${esc(a.city)}${a.firm ? ' · ' + esc(a.firm) : ''} · ${esc(fmtD(a.createdAt))}${a.agreed ? ' · ✍️ Agreement signed' : ''}</span></button>`).join('') : '<div class="empty">Abhi koi DSA application nahi. Upar wala link naye DSA ko bhejiye.</div>';
+  $('dList').innerHTML = l.length ? l.map(a => `<button class="row" data-dsa="${esc(a.id)}"><b>${esc(a.name)}</b><span class="r"><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span></span><span class="s">${esc(a.mobile)} · ${esc(a.city)}${a.firm ? ' · ' + esc(a.firm) : ''} · ${esc(fmtD(a.createdAt))}${a.agreed ? ' · ✍️ Agreement signed' : ''}</span></button>`).join('') : '<div class="empty">No DSA applications yet. Send the link above to a new DSA.</div>';
   const isA = me.role === 'admin'; show('dAccess', isA);
-  if (isA) { const ppl = users.filter(u => u.uid !== me.uid && u.active && u.role !== 'pending' && u.role !== 'admin'); $('dAccList').innerHTML = ppl.length ? ppl.map(u => `<label class="row" style="display:flex;gap:10px;align-items:center;margin:0 0 6px;font-weight:600;color:var(--ink)"><input type="checkbox" data-acc="${esc(u.uid)}" ${dsaAcl.includes(u.uid) ? 'checked' : ''} style="width:22px;min-height:22px;height:22px"> ${esc(u.name)} <span class="st">${esc(ROLE[u.role] || u.role)}</span></label>`).join('') : '<p class="note">Team mein koi aur member nahi.</p>' }
+  if (isA) { const ppl = users.filter(u => u.uid !== me.uid && u.active && u.role !== 'pending' && u.role !== 'admin'); $('dAccList').innerHTML = ppl.length ? ppl.map(u => `<label class="row" style="display:flex;gap:10px;align-items:center;margin:0 0 6px;font-weight:600;color:var(--ink)"><input type="checkbox" data-acc="${esc(u.uid)}" ${dsaAcl.includes(u.uid) ? 'checked' : ''} style="width:22px;min-height:22px;height:22px"> ${esc(u.name)} <span class="st">${esc(ROLE[u.role] || u.role)}</span></label>`).join('') : '<p class="note">No other team members.</p>' }
 }
 $('dQ').oninput = e => { dsaQ = e.target.value; renderDsa() };
-$('dLinkCopy').onclick = async () => { try { await navigator.clipboard.writeText(DSA_URL); $('dLinkMsg').className = 'msg ok'; $('dLinkMsg').textContent = 'Link copy ho gaya: ' + DSA_URL } catch (e) { $('dLinkMsg').className = 'msg'; $('dLinkMsg').textContent = DSA_URL } };
-$('dAccList').addEventListener('change', async e => { const id = e.target.dataset.acc; if (!id) return; const uids = new Set(dsaAcl); e.target.checked ? uids.add(id) : uids.delete(id); try { await F.setDoc(F.doc(db, 'dsaAcl', 'main'), { uids: [...uids], by: me.uid, at: Date.now() }); $('dAccMsg').className = 'msg ok'; $('dAccMsg').textContent = 'Access update ho gaya.' } catch (err) { e.target.checked = !e.target.checked; $('dAccMsg').className = 'msg err'; $('dAccMsg').textContent = authErr(err) } });
+$('dLinkCopy').onclick = async () => { try { await navigator.clipboard.writeText(DSA_URL); $('dLinkMsg').className = 'msg ok'; $('dLinkMsg').textContent = 'Link copied: ' + DSA_URL } catch (e) { $('dLinkMsg').className = 'msg'; $('dLinkMsg').textContent = DSA_URL } };
+$('dAccList').addEventListener('change', async e => { const id = e.target.dataset.acc; if (!id) return; const uids = new Set(dsaAcl); e.target.checked ? uids.add(id) : uids.delete(id); try { await F.setDoc(F.doc(db, 'dsaAcl', 'main'), { uids: [...uids], by: me.uid, at: Date.now() }); $('dAccMsg').className = 'msg ok'; $('dAccMsg').textContent = 'Access updated.' } catch (err) { e.target.checked = !e.target.checked; $('dAccMsg').className = 'msg err'; $('dAccMsg').textContent = authErr(err) } });
 $('dList').addEventListener('click', e => { const b = e.target.closest('[data-dsa]'); if (b) openDsa(b.dataset.dsa) });
 $('dClose').onclick = () => show('dSheet', false);
 let dsaCur = null;
@@ -289,16 +289,16 @@ function openDsa(id) {
   const row = (k, v) => v ? `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>` : '';
   $('dTitle').textContent = a.name;
   $('dBody').innerHTML = `
-    <p><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span> <span class="note">· Aaya: ${esc(fmtD(a.createdAt))} · Ref ${esc(a.id.slice(0, 10))}</span></p>
-    <h3 style="margin-top:12px">Details</h3><dl class="dl">${row('Naam', a.name)}${row('Mobile', a.mobile)}${row('Email', a.email)}${row('Firm', a.firm)}${row('City', a.city)}${row('PIN', a.pin)}${row('Address', a.address)}${row('PAN', a.pan)}${row('Aadhaar', a.aadhaar)}${row('GSTIN', a.gstin)}</dl>
-    <h3>Bank</h3><dl class="dl">${row('Account holder', a.bank && a.bank.holder)}${row('Account no', a.bank && a.bank.acno)}${row('IFSC', a.bank && a.bank.ifsc)}${row('Bank', a.bank && a.bank.name)}</dl>
-    <h3>Documents</h3><div id="dFiles">${(a.files || []).map(f => `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">${esc(f.kind)}</b> <span class="note">${esc(f.name)}</span></span><button class="ghost sm" data-file="${esc(f.key)}">Dekhein</button></div>`).join('') || '<p class="note">Koi document nahi.</p>'}</div>
+    <p><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span> <span class="note">· Received: ${esc(fmtD(a.createdAt))} · Ref ${esc(a.id.slice(0, 10))}</span></p>
+    <h3 style="margin-top:12px">Details</h3><dl class="dl">${row('Name', a.name)}${row('Mobile', a.mobile)}${row('Email', a.email)}${row('Firm', a.firm)}${row('City', a.city)}${row('PIN', a.pin)}${row('Address', a.address)}${row('PAN', a.pan)}${row('Aadhaar', a.aadhaar)}${row('GSTIN', a.gstin)}</dl>
+    <h3>Bank</h3><dl class="dl">${row('Account holder', a.bank && a.bank.holder)}${row('Account no.', a.bank && a.bank.acno)}${row('IFSC', a.bank && a.bank.ifsc)}${row('Bank', a.bank && a.bank.name)}</dl>
+    <h3>Documents</h3><div id="dFiles">${(a.files || []).map(f => `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">${esc(f.kind)}</b> <span class="note">${esc(f.name)}</span></span><button class="ghost sm" data-file="${esc(f.key)}">View</button></div>`).join('') || '<p class="note">No documents.</p>'}</div>
     <h3 style="margin-top:12px">Agreement</h3>
-    <p class="note" style="margin:4px 0">${a.agreed ? '✅ Sweekar kiya' : '❌ Sweekar nahi'} · Sign naam: <b>${esc(a.signName || '')}</b> · ${esc(fmtD(a.agreedAt))} · <a href="${esc(a.agreementFile || 'dsa-agreement.pdf')}" target="_blank" rel="noopener">Agreement PDF</a></p>
-    ${a.proof ? `<h3 style="margin-top:12px">Sign ka proof</h3><dl class="dl">${row('IP address', a.proof.ip)}${row('IP se jagah', a.proof.ipCity)}${row('Internet company', a.proof.ipOrg)}${a.proof.lat != null ? `<dt>GPS location</dt><dd><a href="https://maps.google.com/?q=${a.proof.lat},${a.proof.lng}" target="_blank" rel="noopener">${esc(a.proof.lat + ', ' + a.proof.lng)}</a> (±${esc(a.proof.acc)} m)</dd>` : row('GPS location', 'Allow nahi kiya')}${row('Server time', a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '')}${row('Device / browser', a.ua)}${row('Platform', a.proof.platform)}${row('Time zone', a.proof.tz)}${row('Agreement fingerprint (SHA-256)', a.proof.agrHash)}</dl>` : ''}
+    <p class="note" style="margin:4px 0">${a.agreed ? '✅ Accepted' : '❌ Not accepted'} · Signed name: <b>${esc(a.signName || '')}</b> · ${esc(fmtD(a.agreedAt))} · <a href="${esc(a.agreementFile || 'dsa-agreement.pdf')}" target="_blank" rel="noopener">Agreement PDF</a></p>
+    ${a.proof ? `<h3 style="margin-top:12px">Signature proof</h3><dl class="dl">${row('IP address', a.proof.ip)}${row('IP location', a.proof.ipCity)}${row('Internet provider', a.proof.ipOrg)}${a.proof.lat != null ? `<dt>GPS location</dt><dd><a href="https://maps.google.com/?q=${a.proof.lat},${a.proof.lng}" target="_blank" rel="noopener">${esc(a.proof.lat + ', ' + a.proof.lng)}</a> (±${esc(a.proof.acc)} m)</dd>` : row('GPS location', 'Not allowed')}${row('Server time', a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '')}${row('Device / browser', a.ua)}${row('Platform', a.proof.platform)}${row('Time zone', a.proof.tz)}${row('Agreement fingerprint (SHA-256)', a.proof.agrHash)}</dl>` : ''}
     ${a.sign ? `<img src="${esc(a.sign)}" alt="Signature of ${esc(a.signName || a.name)}" style="max-width:100%;width:340px;border:1px solid var(--line);border-radius:10px;background:#fff">` : ''}
     <h3 style="margin-top:16px">Status</h3>
-    <div class="g2"><div><label for="dSt">Status</label><select id="dSt">${opt(DSA_ST, a.status || 'New')}</select></div><div><label for="dCode">DSA code (approve par)</label><input id="dCode" value="${esc(a.code || '')}"></div></div>
+    <div class="g2"><div><label for="dSt">Status</label><select id="dSt">${opt(DSA_ST, a.status || 'New')}</select></div><div><label for="dCode">DSA code (on approval)</label><input id="dCode" value="${esc(a.code || '')}"></div></div>
     <label for="dRem">Remarks</label><textarea id="dRem" rows="2">${esc(a.remark || '')}</textarea>
     <div class="bar"><button id="dSave" style="flex:1">Save</button>${me.role === 'admin' ? '<button class="ghost" id="dDel">Delete</button>' : ''}</div>
     <p class="msg" id="dMsg" aria-live="polite"></p>
@@ -308,28 +308,28 @@ function openDsa(id) {
 $('dBody').addEventListener('click', async e => {
   const a = dsaCur; if (!a) return; const msg = $('dMsg');
   const fk = e.target.dataset.file;
-  if (fk) { const b = e.target; b.textContent = 'Khul raha hai…'; try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const parts = snap.docs.map(d => d.data()).filter(x => x.key === fk).sort((x, y) => x.i - y.i); if (!parts.length) throw new Error('File nahi mili'); const bin = atob(parts.map(p => p.data).join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)u8[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u8], { type: parts[0].type })); const w = window.open(url, '_blank'); if (!w) { const l = document.createElement('a'); l.href = url; l.download = parts[0].name; l.click() } b.textContent = 'Dekhein' } catch (err) { b.textContent = 'Dekhein'; msg.className = 'msg err'; msg.textContent = authErr(err) } return }
-  if (e.target.id === 'dSave') { try { await F.updateDoc(F.doc(db, 'dsaApps', a.id), { status: $('dSt').value, code: $('dCode').value.trim(), remark: $('dRem').value.trim(), reviewedBy: me.uid, reviewedByName: me.name, reviewedAt: Date.now() }); msg.className = 'msg ok'; msg.textContent = 'Save ho gaya.' } catch (err) { msg.className = 'msg err'; msg.textContent = authErr(err) } return }
+  if (fk) { const b = e.target; b.textContent = 'Opening…'; try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const parts = snap.docs.map(d => d.data()).filter(x => x.key === fk).sort((x, y) => x.i - y.i); if (!parts.length) throw new Error('File not found'); const bin = atob(parts.map(p => p.data).join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)u8[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u8], { type: parts[0].type })); const w = window.open(url, '_blank'); if (!w) { const l = document.createElement('a'); l.href = url; l.download = parts[0].name; l.click() } b.textContent = 'View' } catch (err) { b.textContent = 'View'; msg.className = 'msg err'; msg.textContent = authErr(err) } return }
+  if (e.target.id === 'dSave') { try { await F.updateDoc(F.doc(db, 'dsaApps', a.id), { status: $('dSt').value, code: $('dCode').value.trim(), remark: $('dRem').value.trim(), reviewedBy: me.uid, reviewedByName: me.name, reviewedAt: Date.now() }); msg.className = 'msg ok'; msg.textContent = 'Saved.' } catch (err) { msg.className = 'msg err'; msg.textContent = authErr(err) } return }
   if (e.target.id === 'dDel') {
-    if (e.target.dataset.arm !== '1') { e.target.dataset.arm = '1'; e.target.textContent = 'Pakka? Hamesha ke liye delete'; msg.className = 'msg err'; msg.textContent = 'Dobara dabane par ' + a.name + ' ki application aur saare documents hamesha ke liye mit jaayenge.'; return }
+    if (e.target.dataset.arm !== '1') { e.target.dataset.arm = '1'; e.target.textContent = 'Sure? Delete permanently'; msg.className = 'msg err'; msg.textContent = 'Tapping again will permanently delete ' + a.name + '\u2019s application and all documents.'; return }
     try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const b = F.writeBatch(db); snap.docs.forEach(d => b.delete(d.ref)); b.delete(F.doc(db, 'dsaApps', a.id)); await b.commit(); show('dSheet', false) } catch (err) { msg.className = 'msg err'; msg.textContent = authErr(err) }
   }
 });
 
 /* ---------- profile + admin export ---------- */
 function renderMe() { if (!me) return; $('meName').textContent = me.name; $('meInfo').textContent = me.email + ' · ' + ROLE[me.role] + (me.tl ? ' · TL: ' + me.tl : ''); $('mName').value = me.name; $('mMob').value = me.mobile || '' }
-$('mSave').onclick = async () => { try { await F.updateDoc(F.doc(db, 'users', me.uid), { name: $('mName').value.trim() || me.name, mobile: $('mMob').value.replace(/[^\d]/g, '').slice(-10) }); $('mMsg').className = 'msg ok'; $('mMsg').textContent = 'Save ho gaya.' } catch (e) { $('mMsg').className = 'msg err'; $('mMsg').textContent = authErr(e) } };
+$('mSave').onclick = async () => { try { await F.updateDoc(F.doc(db, 'users', me.uid), { name: $('mName').value.trim() || me.name, mobile: $('mMob').value.replace(/[^\d]/g, '').slice(-10) }); $('mMsg').className = 'msg ok'; $('mMsg').textContent = 'Saved.' } catch (e) { $('mMsg').className = 'msg err'; $('mMsg').textContent = authErr(e) } };
 function misRows() { return [['Login date', 'Customer', 'Product', 'Bank/NBFC', 'Amount', 'Sanction/Disbursed', 'CIBIL', 'Telecaller', 'Team leader', 'Status', 'Remarks', 'Follow-up'], ...cases.map(c => [c.date, c.name, c.prod, c.bank, c.amt || '', c.sanc || '', c.cib || '', c.byName, c.tl, c.st, c.rem, c.fol || ''])] }
-$('xMis').onclick = async () => { const t = misRows().map(r => r.map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n'); try { await navigator.clipboard.writeText(t); $('xMsg').className = 'msg ok'; $('xMsg').textContent = cases.length + ' cases copy ho gaye — Google Sheet ke cell A1 mein paste karein.' } catch (e) { $('xMsg').className = 'msg err'; $('xMsg').textContent = 'Copy nahi hua.' } };
+$('xMis').onclick = async () => { const t = misRows().map(r => r.map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n'); try { await navigator.clipboard.writeText(t); $('xMsg').className = 'msg ok'; $('xMsg').textContent = cases.length + ' cases copied — paste into cell A1 of a Google Sheet.' } catch (e) { $('xMsg').className = 'msg err'; $('xMsg').textContent = 'Copy failed.' } };
 $('xCsv').onclick = async () => {
   const csv = misRows().map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n'), fn = 'Atharva cases ' + today() + '.csv';
-  try { await saveFile(fn, csv); $('xMsg').className = 'msg ok'; $('xMsg').textContent = fn + ' taiyaar.' } catch (e) { $('xMsg').className = 'msg err'; $('xMsg').textContent = 'File nahi bani: ' + (e.message || e) }
+  try { await saveFile(fn, csv); $('xMsg').className = 'msg ok'; $('xMsg').textContent = fn + ' taiyaar.' } catch (e) { $('xMsg').className = 'msg err'; $('xMsg').textContent = 'Could not create file: ' + (e.message || e) }
 };
 export async function saveFile(name, text) {
   const P = window.Capacitor && window.Capacitor.Plugins;
   if (P && P.Filesystem && P.Share) {
     const data = btoa(unescape(encodeURIComponent(text)));
     const r = await P.Filesystem.writeFile({ path: name, data, directory: 'CACHE' });
-    await P.Share.share({ title: name, url: r.uri, dialogTitle: 'File bhejein / save karein' });
+    await P.Share.share({ title: name, url: r.uri, dialogTitle: 'Send / save file' });
   } else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click() }
 }

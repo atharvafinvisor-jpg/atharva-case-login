@@ -99,35 +99,35 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
 </head>
 <body>
 
-<div id="boot" class="wrap" style="padding-top:22vh;text-align:center"><img src="logo.jpg" alt="Atharva Finvisor" style="width:min(70vw,300px);border-radius:16px"><p class="note" id="bootMsg">Khul raha hai…</p></div>
+<div id="boot" class="wrap" style="padding-top:22vh;text-align:center"><img src="logo.jpg" alt="Atharva Finvisor" style="width:min(70vw,300px);border-radius:16px"><p class="note" id="bootMsg">Loading…</p></div>
 
 <!-- AUTH -->
 <section id="auth" hidden>
   <div class="brand"><div class="wrap"><img src="logo.jpg" alt="Atharva Finvisor — Your trusted financial partner" style="display:block;width:min(72vw,280px);margin:0 auto;border-radius:12px"><h1>Case Login <b>team app</b></h1></div></div>
   <div class="wrap">
     <div class="seg" hidden><button id="sIn" aria-pressed="true">Login</button><button id="sUp" aria-pressed="false">New account</button></div>
-    <h2 style="margin:8px 0 4px">Team login</h2><p class="note" style="margin:0 0 8px">Apna registered email aur password daalein.</p>
+    <h2 style="margin:8px 0 4px">Team login</h2><p class="note" style="margin:0 0 8px">Enter your registered email and password.</p>
     <form id="af" autocomplete="on">
       <div id="upOnly" hidden>
-        <label for="aName">Poora naam</label><input id="aName" autocomplete="name">
+        <label for="aName">Full name</label><input id="aName" autocomplete="name">
         <label for="aMob">Mobile</label><input id="aMob" inputmode="tel" autocomplete="tel">
       </div>
       <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required>
       <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" required minlength="6">
       <div class="bar"><button type="submit" id="aGo" style="flex:1">Login</button></div>
       <p class="msg" id="aMsg" aria-live="polite"></p>
-      <button type="button" class="ghost sm" id="aForgot">Password bhool gaye?</button>
+      <button type="button" class="ghost sm" id="aForgot">Forgot password?</button>
     </form>
-    <p class="note" style="margin-top:24px">Wahi email aur password jo Atharva CRM (telecalling app) mein hai. Naya member pehle CRM mein account banaye, Admin approve karega, phir dono apps chalenge.</p>
+    <p class="note" style="margin-top:24px">Use the same email and password as the Atharva CRM (telecalling app). New members create an account in the CRM first; once the Admin approves, both apps work.</p>
   </div>
 </section>
 
 <!-- PENDING -->
 <section id="pending" class="wrap" hidden style="padding-top:12vh;text-align:center">
   <img src="logo.jpg" alt="Atharva Finvisor" style="width:min(60vw,240px);border-radius:12px;margin-bottom:16px">
-  <h2>Approval baaki hai</h2>
-  <p id="pendMsg">Aapka account ban gaya hai. Admin ke approve karte hi app khul jayega.</p>
-  <div class="bar" style="justify-content:center"><button class="ghost" id="pRe">Dobara check karein</button><button class="ghost" id="pOut">Logout</button></div>
+  <h2>Approval pending</h2>
+  <p id="pendMsg">Your account has been created. The app opens as soon as the Admin approves it.</p>
+  <div class="bar" style="justify-content:center"><button class="ghost" id="pRe">Check again</button><button class="ghost" id="pOut">Logout</button></div>
 </section>
 
 <!-- MAIN -->
@@ -137,11 +137,11 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
   <div id="v-home" class="wrap" hidden>
     <div class="hero">
       <img src="logo.jpg" alt="Atharva Finvisor — Your trusted financial partner">
-      <div><p class="hk">Namaste, <span id="hName"></span></p><h3>Sabhi Bank, Sahi Loans</h3><p class="note" style="margin:2px 0 0">Empowering your financial future · All banks &amp; NBFCs · Pan India</p></div>
+      <div><p class="hk">Welcome, <span id="hName"></span></p><h3>Sabhi Bank, Sahi Loans</h3><p class="note" style="margin:2px 0 0">Empowering your financial future · All banks &amp; NBFCs · Pan India</p></div>
     </div>
     <div class="stats" id="hStats"></div>
     <div class="qa">
-      <button id="hNew">+ New case</button><button class="ghost" id="hElig">Eligibility check</button><button class="ghost" id="hCases">Mere cases</button><button class="ghost" id="hDsa" hidden>DSA recruitment</button>
+      <button id="hNew">+ New case</button><button class="ghost" id="hElig">Check eligibility</button><button class="ghost" id="hCases">My cases</button><button class="ghost" id="hDsa" hidden>DSA recruitment</button>
     </div>
 
     <h3 class="sec">Loan products</h3>
@@ -152,9 +152,9 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
       <label for="eProd">Loan type</label><select id="eProd"></select>
       <div class="sl"><label for="eAmt">Loan amount</label><input id="eAmtN" inputmode="numeric" aria-label="Loan amount in rupees"></div>
       <input type="range" id="eAmt" min="50000" max="50000000" step="10000" aria-label="Loan amount slider">
-      <div class="sl"><label for="eRoi">Interest rate (% saal)</label><input id="eRoiN" inputmode="decimal" aria-label="Interest rate"></div>
+      <div class="sl"><label for="eRoi">Interest rate (% p.a.)</label><input id="eRoiN" inputmode="decimal" aria-label="Interest rate"></div>
       <input type="range" id="eRoi" min="5" max="30" step="0.05" aria-label="Interest rate slider">
-      <div class="sl"><label for="eTen">Tenure (saal)</label><input id="eTenN" inputmode="numeric" aria-label="Tenure in years"></div>
+      <div class="sl"><label for="eTen">Tenure (years)</label><input id="eTenN" inputmode="numeric" aria-label="Tenure in years"></div>
       <input type="range" id="eTen" min="1" max="30" step="1" aria-label="Tenure slider">
       <div class="eres" aria-live="polite">
         <div class="big"><span id="eLab">Monthly EMI</span><b id="eEmi">—</b></div>
@@ -162,8 +162,8 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
         <div class="g3"><div><span>Principal</span><b id="eP">—</b></div><div><span>Total interest</span><b id="eI">—</b></div><div><span>Total payable</span><b id="eT">—</b></div></div>
         <p class="note" id="eOd" hidden></p>
       </div>
-      <div class="bar"><button id="eCase" style="flex:1">Is product ka New case</button><button class="ghost" id="eElig">Eligibility check</button></div>
-      <p class="note">Rate starting rate hai; final rate, amount aur tenure bank/NBFC tay karega.</p>
+      <div class="bar"><button id="eCase" style="flex:1">New case for this product</button><button class="ghost" id="eElig">Check eligibility</button></div>
+      <p class="note">Rates shown are starting rates; the final rate, amount and tenure are decided by the bank/NBFC.</p>
     </div>
 
     <h3 class="sec">Lending partners</h3>
@@ -193,23 +193,23 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
   <div id="v-dsa" class="wrap" hidden>
     <div class="row" style="display:block;background:#fbf7eb;border-color:#efe6cc">
       <b>DSA registration link</b>
-      <div class="note" style="margin:2px 0 8px">Ye link naye DSA ko bhejiye. Wo details, 5 documents aur agreement sign karke bhejega.</div>
-      <div class="bar" style="margin-top:0"><button class="sm" id="dLinkCopy">Link copy karein</button><a class="ghost" id="dLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">WhatsApp par bhejein</a></div>
+      <div class="note" style="margin:2px 0 8px">Send this link to a new DSA. They submit their details, 5 documents and sign the agreement.</div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="dLinkCopy">Copy link</button><a class="ghost" id="dLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
       <p class="msg" id="dLinkMsg"></p>
     </div>
     <div class="stats" id="dStats"></div>
     <input id="dQ" placeholder="Search: naam, mobile, city, PAN" style="margin-bottom:10px">
     <div id="dList"></div>
     <div id="dAccess" hidden>
-      <h3 style="margin:20px 0 4px">DSA tab ka access</h3>
-      <p class="note" style="margin:0 0 8px">Sirf aap (Admin) aur jinhe aap yahan tick karein, wahi DSA applications dekh sakte hain.</p>
+      <h3 style="margin:20px 0 4px">DSA tab access</h3>
+      <p class="note" style="margin:0 0 8px">Only you (Admin) and the people you tick here can see DSA applications.</p>
       <div id="dAccList"></div><p class="msg" id="dAccMsg"></p>
     </div>
   </div>
 
   <div id="v-me" class="wrap" hidden>
     <h3 id="meName"></h3><p class="note" id="meInfo"></p>
-    <label for="mName">Naam</label><input id="mName">
+    <label for="mName">Name</label><input id="mName">
     <label for="mMob">Mobile</label><input id="mMob" inputmode="tel">
     <div class="bar"><button id="mSave">Save</button><button class="ghost" id="mOut">Logout</button></div>
     <p class="msg" id="mMsg"></p>
@@ -232,9 +232,9 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
 
 <!-- CASE SHEET -->
 <section class="sheet" id="sheet" hidden>
-  <div class="top"><h2 id="shTitle">New case</h2><button class="ghost sm" id="shClose">Band karein</button></div>
+  <div class="top"><h2 id="shTitle">New case</h2><button class="ghost sm" id="shClose">Close</button></div>
   <form class="wrap" id="cf">
-    <label for="cName">Customer ka naam</label><input id="cName" required autocomplete="off">
+    <label for="cName">Customer name</label><input id="cName" required autocomplete="off">
     <div class="g2">
       <div><label for="cProd">Product</label><select id="cProd"></select></div>
       <div><label for="cBank">Bank / NBFC</label><select id="cBank"></select></div>
@@ -256,11 +256,11 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
 
 <!-- DSA SHEET -->
 <section class="sheet" id="dSheet" hidden>
-  <div class="top"><h2 id="dTitle">DSA</h2><button class="ghost sm" id="dClose">Band karein</button></div>
+  <div class="top"><h2 id="dTitle">DSA</h2><button class="ghost sm" id="dClose">Close</button></div>
   <div class="wrap" id="dBody"></div>
 </section>
 
-<script type="module" src="app.js?v=home1"></script>
+<script type="module" src="app.js?v=en1"></script>
 <script>if(!window.Capacitor&&"serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
