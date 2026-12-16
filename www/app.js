@@ -284,9 +284,9 @@ function renderDsa() {
   $('dLinkWa').href = 'https://wa.me/?text=' + encodeURIComponent('Atharva Finvisor DSA partner registration: submit your details, documents (PAN, Aadhaar, bank statement, photo, GST) and sign the agreement here 👉 ' + DSA_URL);
   $('rLinkWa').href = 'https://wa.me/?text=' + encodeURIComponent('Atharva Finvisor referral partner (freelancer) registration: submit your details, documents (PAN, Aadhaar, cancelled cheque, photo) and sign the commission agreement here 👉 ' + REF_URL);
   document.querySelectorAll('#dType [data-dt]').forEach(b => { const on = b.dataset.dt === dsaType; b.setAttribute('aria-pressed', on); b.className = on ? 'sm' : 'ghost sm' });
-  const TCm = dsaMode === 'tc'; show('dCardTc', TCm); show('dCardDsa', !TCm); show('dCardRef', !TCm); show('dType', !TCm);
+  const TCm = dsaMode === 'tc'; show('dCardTc', TCm || dsaType === 'all' || dsaType === 'tc'); show('dCardDsa', !TCm && dsaType !== 'tc' && dsaType !== 'ref'); show('dCardRef', !TCm && dsaType !== 'tc' && dsaType !== 'dsa'); show('dType', !TCm);
   $('tLinkWa').href = 'https://wa.me/?text=' + encodeURIComponent('Atharva Finvisor telecaller registration (commission based): submit your details, documents (PAN, Aadhaar, cancelled cheque, photo) and sign the agreement here 👉 ' + TC_URL);
-  const base = TCm ? dsaApps.filter(isTc) : dsaApps.filter(a => !isTc(a) && (dsaType === 'all' || (dsaType === 'ref' ? isRef(a) : !isRef(a))));
+  const base = TCm ? dsaApps.filter(isTc) : dsaApps.filter(a => dsaType === 'all' || (dsaType === 'tc' ? isTc(a) : dsaType === 'ref' ? isRef(a) : !isRef(a) && !isTc(a)));
   const c = k => base.filter(a => (a.status || 'New') === k).length;
   $('dStats').innerHTML = [['Total', base.length], ['New', c('New')], ['In review', c('In review')], ['Approved', c('Approved')], ['Rejected', c('Rejected')]].map(([k, n]) => `<div class="stat"><b>${n}</b><span>${k}</span></div>`).join('');
   const q = dsaQ.toLowerCase(), l = base.filter(a => !q || [a.name, a.mobile, a.city, a.pan, a.firm].join(' ').toLowerCase().includes(q));
