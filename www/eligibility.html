@@ -518,6 +518,7 @@ function hasSrc(k){try{if(manSrc[k])return true;
 function calc(){
   const oblIn=num('obl'),stEmi=(()=>{try{return emiRes&&emiRes.total>0&&!loans.length?Math.round(emiRes.total):0}catch(e){return 0}})(),obl=oblIn||stEmi,oblAuto=!oblIn&&stEmi>0,roi=num('roi'),cib=num('cib'),bnc=num('bnc'),age=num('age'),sec=prod==='hl'||prod==='lap';
   const ct=$('coType').value,coCap=ct==='sal'?Math.max(0,num('coSal')*num('foir')/100-num('coObl')):ct==='bus'?Math.max(0,Math.max(num('coItr')/12*num('dscr'),num('coAbb')/(num('abbx')||1.5))-num('coObl')):0;
+  const coInc=ct==='bus'?Math.max(0,num('coItr')/12*num('dscr')-num('coObl')):coCap,coBank=ct==='bus'&&!(abbRes&&abbRes.multi>1)?Math.max(0,num('coAbb')/(num('abbx')||1.5)-num('coObl')):0;
   let n=Math.max(1,num('ten')),rows=[],amt=0,emi=0,label,progs=[],nCut='';
   if(sec&&age){const ret=mode==='sal'?60:65,mx=Math.max(12,(ret-age)*12);if(n>mx){nCut='Tenure reduced from '+n+' to '+mx+' months (up to age '+ret+').';n=mx}}
   if(mode==='sal'){const s0=num('sal'),f=num('foir'),sb=(typeof salAvg==='function'&&abbRes)?Math.round(salAvg()):0,s=sb&&s0?Math.min(s0,sb):(s0||sb);
@@ -528,10 +529,10 @@ function calc(){
   else{
     const useItr=hasSrc('itr'),np=useItr?num('np'):0,dep=useItr?num('dep'):0,it=useItr?num('intr'):0,rm=useItr?num('rem'):0,k=num('dscr'),cash=(np+dep+it+rm)/12;
     const useBank=hasSrc('bank'),g=hasSrc('gst')?num('gstT'):0,gp=num('gstp'),abb=useBank?num('abb'):0,abb3=useBank?num('abb3'):0,x=num('abbx')||1,t=useBank?num('turn'):0,tp=num('turnp');
-    if(cash>0){const r=fit(cash*k-obl+coCap,Infinity,roi,n);progs.push({k:'itr',name:'ITR program',...r,why:`Cash income ${inr(cash)}/mo × ${k} − EMIs ${inr(obl)}`+(manSrc.itr&&!itrSlots.some(y=>y&&y.found&&Object.keys(y.found).length)?' · figures typed manually':'')})}else progs.push({k:'itr',name:'ITR program',na:'ITR not uploaded'});
-    if(g>0){const r=sec?fit(g/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,g*gp/100,roi,n);progs.push({k:'gst',name:'GST turnover',...r,why:(sec?`GST turnover ${lakh(g)} at a 10% margin × ${k}`:`GST turnover ${lakh(g)} × ${gp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'gst',name:'GST turnover',na:'GSTR-3B not uploaded'});
-    if(abb>0){const r=fit(abb/x-obl,Infinity,roi,n);progs.push({k:'abb6',name:'Banking – ABB 6 months',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb6',name:'Banking – ABB 6 months',na:'Bank statement not uploaded / ABB not entered'});
-    if(abb3>0){const r=fit(abb3/x-obl,Infinity,roi,n);progs.push({k:'abb3',name:'Banking – ABB 3 months',...r,why:`ABB ${inr(abb3)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb3',name:'Banking – ABB 3 months',na:'Bank statement not uploaded / ABB not entered'});
+    if(cash>0){const r=fit(cash*k-obl+coInc,Infinity,roi,n);progs.push({k:'itr',name:'ITR program',...r,why:`Cash income ${inr(cash)}/mo × ${k} − EMIs ${inr(obl)}`+(manSrc.itr&&!itrSlots.some(y=>y&&y.found&&Object.keys(y.found).length)?' · figures typed manually':'')})}else progs.push({k:'itr',name:'ITR program',na:'ITR not uploaded'});
+    if(g>0){const r=sec?fit(g/12*0.10*k-obl+coInc,Infinity,roi,n):fit(Infinity,g*gp/100,roi,n);progs.push({k:'gst',name:'GST turnover',...r,why:(sec?`GST turnover ${lakh(g)} at a 10% margin × ${k}`:`GST turnover ${lakh(g)} × ${gp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'gst',name:'GST turnover',na:'GSTR-3B not uploaded'});
+    if(abb>0){const r=fit(abb/x-obl+coBank,Infinity,roi,n);progs.push({k:'abb6',name:'Banking – ABB 6 months',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb6',name:'Banking – ABB 6 months',na:'Bank statement not uploaded / ABB not entered'});
+    if(abb3>0){const r=fit(abb3/x-obl+coBank,Infinity,roi,n);progs.push({k:'abb3',name:'Banking – ABB 3 months',...r,why:`ABB ${inr(abb3)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb3',name:'Banking – ABB 3 months',na:'Bank statement not uploaded / ABB not entered'});
     if(t>0){const r=sec?fit(t/12*0.10*k-obl,Infinity,roi,n):fit(Infinity,t*tp/100,roi,n);progs.push({k:'turn',name:'Bank credit turnover',...r,why:(sec?`Credits ${lakh(t)}/yr at a 10% margin × ${k}`:`Credits ${lakh(t)}/yr × ${tp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'turn',name:'Bank credit turnover',na:'Bank statement not uploaded'});
     if(prod==='prof'){const pt=$('proType').value,yrs=proYrsOf(),mn=num('proMin'),mx=num('proMax');
       if(!pt)progs.push({k:'deg',name:'Degree program',na:'Select the profession / degree'});
@@ -542,7 +543,7 @@ function calc(){
     if(best){amt=best.amt;emi=best.emi;label='Best fit: '+best.name}else label='Business · no program fits';
     $('rprog').innerHTML=progs.map(p=>`<div class="${best&&p.k===best.k?'best':''}"><strong>${esc(p.name)}${best&&p.k===best.k?'<i>Best fit</i>':''}</strong><b>${p.na?'—':p.amt>0?esc(inr(p.amt)):'Not eligible'}</b><span>${esc(p.na||(p.amt>0?'EMI '+inr(p.emi)+' · '+p.why:p.why))}</span></div>`).join('');
     if(ok.length>1)rows.push(['Doosra option',ok[1].name+' · '+lakh(ok[1].amt)]);
-    if(coCap)rows.push(['EMI capacity from co-applicant (added in ITR/banking)','+'+inr(coCap)]);
+    if(coInc)rows.push(['Co-applicant income (added in ITR / GST program)','+'+inr(coInc)+' EMI']);if(coBank)rows.push(['Co-applicant ABB (added in banking program)','+'+inr(coBank)+' EMI']);if(ct==='bus'&&!coBank&&num('coAbb')&&abbRes&&abbRes.multi>1)rows.push(['Co-applicant ABB','already inside the combined statements']);
     if(oblAuto)rows.push(['Existing EMIs (from bank statement)',inr(obl)]);
     if(g>0&&cash>0)rows.push(['ITR profit ÷ GST turnover',(np/g*100).toFixed(1)+'%']);
   }
