@@ -115,7 +115,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 <section class="view band" id="v-elig">
   <div class="grid">
     <div>
-      <div class="cfile"><label for="cfList">Customer file</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="cfList" style="flex:1 1 200px"></select><button type="button" id="cfSave">Save</button><button type="button" class="ghost" id="cfNew">New customer</button><button type="button" class="ghost" id="cfDel">Delete</button></div><p class="note" id="cfMsg" aria-live="polite" style="margin:6px 0 0"></p>
+      <div class="cfile"><label for="cfList">Customer file</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="cfList" style="flex:1 1 200px"></select><button type="button" id="cfSave">Save</button><button type="button" class="ghost" id="cfNew">New customer</button><button type="button" class="ghost" id="cfDel">Delete</button><button type="button" class="ghost" id="cfFresh" title="Clear everything and open a blank page">↻ Fresh page</button></div><p class="note" id="cfMsg" aria-live="polite" style="margin:6px 0 0"></p>
         <details style="margin-top:6px"><summary style="cursor:pointer;min-height:40px;font-weight:600">Backup · restore · sabki summary Excel</summary>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="ghost" id="bkOut">Backup of all customers</button><button type="button" class="ghost" id="sumXl">Summary Excel</button></div>
           <label for="bkIn" style="margin-top:10px">Restore from backup file (.json)</label><input type="file" id="bkIn" accept=".json,application/json">
@@ -165,7 +165,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 
         <div class="w sec m-prof"><h3>Doctor / CA details</h3><p class="note">Professional loan for doctors and CAs. Lenders check the degree, years of practice after qualification, ITR and banking. The degree program needs minimal income documents.</p></div>
         <div class="m-prof"><label for="proType">Profession / degree</label><select id="proType"><option value="">— Select —</option><option value="mbbs">Doctor – MBBS</option><option value="pg">Doctor – MD / MS / DM / DNB (PG)</option><option value="bds">Dentist – BDS / MDS</option><option value="ayush">Doctor – BAMS / BHMS</option><option value="ca">CA (Certificate of Practice)</option><option value="oth">CS / CMA / Architect / other</option></select></div>
-        <div class="m-prof"><label for="proYrs">Years of practice after qualification</label><input id="proYrs" inputmode="decimal" value=""></div>
+        <div class="m-prof"><label for="proYrs">Years of practice after qualification (or the year, e.g. 2013)</label><input id="proYrs" inputmode="decimal" value=""></div>
         <div class="m-prof"><label for="proMin">Min. years of practice (lender policy)</label><input id="proMin" inputmode="decimal" value="3"></div>
         <div class="m-prof"><label for="proMax">Degree program max loan (₹, lender policy)</label><input id="proMax" inputmode="numeric" value="2000000"></div>
         <div class="m-bus w sec"><h3>1 · ITR program</h3><p class="note">On income tax return profit.</p></div>
@@ -533,7 +533,7 @@ function calc(){
     if(abb>0){const r=fit(abb/x-obl+coCap,Infinity,roi,n);progs.push({k:'abb6',name:'Banking – ABB 6 months',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb6',name:'Banking – ABB 6 months',na:'Bank statement not uploaded / ABB not entered'});
     if(abb3>0){const r=fit(abb3/x-obl+coCap,Infinity,roi,n);progs.push({k:'abb3',name:'Banking – ABB 3 months',...r,why:`ABB ${inr(abb3)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb3',name:'Banking – ABB 3 months',na:'Bank statement not uploaded / ABB not entered'});
     if(t>0){const r=sec?fit(t/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,t*tp/100,roi,n);progs.push({k:'turn',name:'Bank credit turnover',...r,why:(sec?`Credits ${lakh(t)}/yr at a 10% margin × ${k}`:`Credits ${lakh(t)}/yr × ${tp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'turn',name:'Bank credit turnover',na:'Bank statement not uploaded'});
-    if(prod==='prof'){const pt=$('proType').value,yrs=num('proYrs'),mn=num('proMin'),mx=num('proMax');
+    if(prod==='prof'){const pt=$('proType').value,yrs=proYrsOf(),mn=num('proMin'),mx=num('proMax');
       if(!pt)progs.push({k:'deg',name:'Degree program',na:'Select the profession / degree'});
       else if(yrs<mn)progs.push({k:'deg',name:'Degree program',na:`Practice ${yrs||0} yrs; lender needs ${mn}+ yrs`});
       else if(mx>0){const r=fit(Infinity,mx,roi,n);progs.push({k:'deg',name:'Degree program',...r,why:`${$('proType').selectedOptions[0].text}, ${yrs} yrs practice · lender cap ${lakh(mx)}`+(abb&&r.emi>abb/x?' · EMI higher than ABB ÷ '+x+', banking weak':'')})}
@@ -576,7 +576,7 @@ function calc(){
   else c.push(['bad','CIBIL '+cib+': most lenders will decline. Check report for overdues first.']);
   loanChecks(c);
   if(oblAuto)c.push(['warn','Running EMIs found in the bank statement ('+inr(obl)+'/month) are counted as obligation. Enter loans from CIBIL to correct it.']);
-  if(prod==='prof'){const pt=$('proType').value,yrs=num('proYrs');if(!pt)c.push(['warn','Select the profession / degree for the Doctor / CA loan.']);else{if(yrs<num('proMin'))c.push(['bad','Practice '+(yrs||0)+' yrs after qualification: lender needs '+num('proMin')+'+ yrs. Most lenders ask 2–4 years.']);else c.push(['ok','Practice '+yrs+' yrs after qualification: meets the '+num('proMin')+'-year rule.']);c.push(['warn',pt==='ca'?'Keep the Certificate of Practice (COP) ready.':pt==='oth'?'Check the lender takes this profession; keep the registration certificate ready.':'Degree must be registered with the medical / dental council; keep the registration certificate ready.'])}}
+  if(prod==='prof'){const pt=$('proType').value,yrs=proYrsOf();if(!pt)c.push(['warn','Select the profession / degree for the Doctor / CA loan.']);else{if(yrs<num('proMin'))c.push(['bad','Practice '+(yrs||0)+' yrs after qualification: lender needs '+num('proMin')+'+ yrs. Most lenders ask 2–4 years.']);else c.push(['ok','Practice '+yrs+' yrs after qualification: meets the '+num('proMin')+'-year rule.']);c.push(['warn',pt==='ca'?'Keep the Certificate of Practice (COP) ready.':pt==='oth'?'Check the lender takes this profession; keep the registration certificate ready.':'Degree must be registered with the medical / dental council; keep the registration certificate ready.'])}}
   if(nCut)c.push(['warn',nCut]);
   if(sec&&!num('pval'))c.push(['warn','Enter property value — HL/LAP is capped by LTV.']);
   if(sec&&prod==='lap'&&$('ptype').value==='plot')c.push(['warn','Few lenders give LAP on vacant plots (mostly NBFCs, lower LTV).']);
@@ -622,6 +622,7 @@ let allRes=null;
 /* auto refresh: after any document upload (and whenever the all-products table is open) the table is rebuilt by itself */
 var inAll=false,docDirty=false,autoT=null;
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.type==='file'&&t.id!=='bkIn'&&t.files&&t.files.length){docDirty=true;autoAll()}},true);
+function proYrsOf(){let y=num('proYrs');if(y>1900)y=Math.max(0,new Date().getFullYear()-y);return y}
 function hasData(){try{return ['sal','np','dep','intr','rem','gstT','abb','abb3','turn','pval','coSal'].some(i=>num(i)>0)||!!$('proType').value}catch(e){return false}}
 function autoAll(){try{if(inAll||!(docDirty||allRes||hasData()))return;clearTimeout(autoT);autoT=setTimeout(()=>{try{runAll()}catch(e){}},1200)}catch(e){}}
 function runAll(){if(inAll)return;inAll=true;try{runAll0()}finally{inAll=false}}
@@ -1094,7 +1095,13 @@ let draftT=null;function draftSave(){clearTimeout(draftT);draftT=setTimeout(()=>
 function cfAuto(){draftSave();if(!curId)return;clearTimeout(cfTimer);cfTimer=setTimeout(()=>cfSave(true),1500)}
 $('custName').addEventListener('input',cfAuto);
 $('proType').addEventListener('change',()=>{calc();draftSave()});
-{const c=cfiles.find(x=>x.id===curId),dr=store.get('ac_draft',null);if(dr&&(!c||(dr.name||'')===(c.name||'')))cfApply(dr);else if(c)cfApply(c.d);else curId=null}
+function freshReset(){if(curId)cfSave(true);curId=null;docDirty=false;clearTimeout(autoT);store.set('ac_cur',null);try{localStorage.removeItem('ac_draft')}catch(e){}
+  const f={};fields.forEach(i=>f[i.id]=KEEP.includes(i.id)?i.defaultValue:'');f.obl='0';f.coObl='0';f.btBnc='0';f.bnc='0';f.roi=PDEF.pl.roi;f.ten=PDEF.pl.ten;f.ltvp='';
+  manSrc={itr:false,gst:false,bank:false};
+  cfApply({name:'',mode:'sal',prod:'pl',ptyp:'tl',txn:'fresh',ptype:'res',co:'none',basis:'avg2',f,loans:[],itr:[],gst:[],gstGap:'',sl:[],abb:null,slips:[],coDocs:{slips:[],itr:[],st:null}});
+  try{$('prod').value='pl-sal'}catch(e){}cfRender();$('cfMsg').textContent='Fresh page. Saved customers are in the list above.'}
+freshReset();
+$('cfFresh').onclick=()=>{freshReset();window.scrollTo({top:0,behavior:'smooth'});$('custName').focus()};
 cfRender();window._cfReady=true;
 window.addEventListener('pagehide',()=>{try{localStorage.setItem('ac_draft',JSON.stringify(snap()))}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{localStorage.setItem('ac_draft',JSON.stringify(snap()))}catch(e){}});
 
