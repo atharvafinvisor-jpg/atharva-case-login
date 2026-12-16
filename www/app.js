@@ -316,6 +316,26 @@ $('aPay').oninput = caPrev; $('aBasis').onchange = caPrev;
 $('aLinkCopy').onclick = async () => { const u = caUrl(); if (!u) { $('aLinkMsg').className = 'msg err'; $('aLinkMsg').textContent = 'Payout must be between 0.50% and 93%.'; return } try { await navigator.clipboard.writeText(u); $('aLinkMsg').className = 'msg ok'; $('aLinkMsg').textContent = 'Link copied: ' + u } catch (e) { $('aLinkMsg').className = 'msg'; $('aLinkMsg').textContent = u } };
 $('tLinkCopy').onclick = async () => { try { await navigator.clipboard.writeText(TC_URL); $('tLinkMsg').className = 'msg ok'; $('tLinkMsg').textContent = 'Link copied: ' + TC_URL } catch (e) { $('tLinkMsg').className = 'msg'; $('tLinkMsg').textContent = TC_URL } };
 $('rLinkCopy').onclick = async () => { try { await navigator.clipboard.writeText(REF_URL); $('rLinkMsg').className = 'msg ok'; $('rLinkMsg').textContent = 'Link copied: ' + REF_URL } catch (e) { $('rLinkMsg').className = 'msg'; $('rLinkMsg').textContent = REF_URL } };
+const PREV_PDF = { dsa: 'dsa-agreement.pdf', tc: 'telecaller-agreement.pdf', ref: 'freelancer-agreement-v2.pdf', con: 'connector-agreement.pdf', ca: 'ca-agreement.pdf' };
+const PREV_MSG = { dsa: 'dLinkMsg', tc: 'tLinkMsg', ref: 'rLinkMsg', con: 'cLinkMsg', ca: 'aLinkMsg' };
+$('v-dsa').addEventListener('click', async e => {
+  const b = e.target.closest('[data-prev]'); if (!b) return;
+  const k = b.dataset.prev, f = PREV_PDF[k], m = $(PREV_MSG[k]);
+  if (k !== 'con' && k !== 'ca') { if (!window.open(f, '_blank')) location.href = f; return }
+  const pay = Math.round(parseFloat($(k === 'ca' ? 'aPay' : 'cPay').value) * 100) / 100, basis = $(k === 'ca' ? 'aBasis' : 'cBasis').value;
+  if (!isFinite(pay) || pay < 0.5 || pay > 93) { m.className = 'msg err'; m.textContent = 'Enter a payout between 0.50% and 93% to preview the agreement.'; return }
+  const t0 = b.textContent; b.textContent = 'Preparing…';
+  try {
+    const P = await loadPdfLib(); const r = await fetch(f); if (!r.ok) throw new Error('Agreement PDF not found');
+    const pdf = await P.PDFDocument.load(await r.arrayBuffer()), fB = await pdf.embedFont(P.StandardFonts.HelveticaBold);
+    const pg = pdf.getPages(), H = pg[0].getHeight(), ink = P.rgb(0.05, 0.15, 0.45), POS = k === 'ca' ? CA_POS : CON_POS;
+    const put = (key, t, size) => { const q = POS[key]; if (!q) return; let sz = size; while (sz > 6 && fB.widthOfTextAtSize(t, sz) > q[3]) sz -= 0.25; pg[q[0]].drawText(t, { x: q[1], y: H - q[2], size: sz, font: fB, color: ink }) };
+    put('pay', pay.toFixed(2), 10.5); put('basis', (k === 'ca' ? caBasisTxt : conBasisTxt)(basis), 10);
+    const blob = new Blob([await pdf.save()], { type: 'application/pdf' });
+    if (!window.open(URL.createObjectURL(blob), '_blank')) saveBlob(blob, (k === 'ca' ? 'CA_Partner' : 'Connector') + '_Agreement_Preview.pdf');
+    b.textContent = t0; m.textContent = '';
+  } catch (err) { b.textContent = t0; m.className = 'msg err'; m.textContent = err.message || String(err) }
+});
 $('dQ').oninput = e => { dsaQ = e.target.value; renderDsa() };
 $('dLinkCopy').onclick = async () => { try { await navigator.clipboard.writeText(DSA_URL); $('dLinkMsg').className = 'msg ok'; $('dLinkMsg').textContent = 'Link copied: ' + DSA_URL } catch (e) { $('dLinkMsg').className = 'msg'; $('dLinkMsg').textContent = DSA_URL } };
 $('dAccList').addEventListener('change', async e => { const id = e.target.dataset.acc; if (!id) return; const uids = new Set(dsaAcl); e.target.checked ? uids.add(id) : uids.delete(id); try { await F.setDoc(F.doc(db, 'dsaAcl', 'main'), { uids: [...uids], by: me.uid, at: Date.now() }); $('dAccMsg').className = 'msg ok'; $('dAccMsg').textContent = 'Access updated.' } catch (err) { e.target.checked = !e.target.checked; $('dAccMsg').className = 'msg err'; $('dAccMsg').textContent = authErr(err) } });

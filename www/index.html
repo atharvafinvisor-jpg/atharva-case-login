@@ -195,7 +195,7 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
     <div class="row" id="dCardDsa" style="display:block;background:#fbf7eb;border-color:#efe6cc">
       <b>DSA registration link</b>
       <div class="note" style="margin:2px 0 8px">Send this link to a new DSA. They submit their details, 5 documents and sign the agreement.</div>
-      <div class="bar" style="margin-top:0"><button class="sm" id="dLinkCopy">Copy link</button><a class="ghost" id="dLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="dLinkCopy">Copy link</button><a class="ghost" id="dLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="dsa" type="button">Preview agreement</button></div>
       <p class="msg" id="dLinkMsg"></p>
     </div>
     <div class="row" id="dCardCon" hidden style="display:block;background:#f6f0fb;border-color:#e4d6f1">
@@ -206,13 +206,13 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
         <div style="flex:2;min-width:200px"><label for="cBasis" style="font-size:13px">Payout on</label><select id="cBasis"><option value="amt">Disbursed loan amount</option><option value="po">Payout received by Atharva (from bank/NBFC)</option></select></div>
       </div>
       <p class="note" id="cPrev" style="margin:6px 0"></p>
-      <div class="bar" style="margin-top:0"><button class="sm" id="cLinkCopy">Copy link</button><a class="ghost" id="cLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="cLinkCopy">Copy link</button><a class="ghost" id="cLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="con" type="button">Preview agreement</button></div>
       <p class="msg" id="cLinkMsg"></p>
     </div>
     <div class="row" id="dCardTc" hidden style="display:block;background:#eef8f1;border-color:#d3eadb">
       <b>Telecaller registration link</b>
       <div class="note" style="margin:2px 0 8px">For commission-based telecallers. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo. Commission: BL 1% · PL 0.75% · DL 0.75% · HL/LAP 0.30%. Minimum 3 working hours per day.</div>
-      <div class="bar" style="margin-top:0"><button class="sm" id="tLinkCopy">Copy link</button><a class="ghost" id="tLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="tLinkCopy">Copy link</button><a class="ghost" id="tLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="tc" type="button">Preview agreement</button></div>
       <p class="msg" id="tLinkMsg"></p>
     </div>
     <div class="row" id="dCardCa" hidden style="display:block;background:#fdf1ea;border-color:#f2dccd">
@@ -223,13 +223,13 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
         <div style="flex:2;min-width:200px"><label for="aBasis" style="font-size:13px">Payout on</label><select id="aBasis"><option value="po">Collected revenue (payout received by Atharva from bank/NBFC)</option><option value="amt">Disbursed loan amount</option></select></div>
       </div>
       <p class="note" id="aPrev" style="margin:6px 0"></p>
-      <div class="bar" style="margin-top:0"><button class="sm" id="aLinkCopy">Copy link</button><a class="ghost" id="aLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="aLinkCopy">Copy link</button><a class="ghost" id="aLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="ca" type="button">Preview agreement</button></div>
       <p class="msg" id="aLinkMsg"></p>
     </div>
     <div class="row" id="dCardRef" style="display:block;background:#eef4fb;border-color:#d6e3f3">
       <b>Referral partner (Freelancer) link</b>
       <div class="note" style="margin:2px 0 8px">For freelancers who only refer customers. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo. Commission: BL 1% · PL 0.75% · HL 0.25% · LAP 0.40% · Doctor/CA 0.75%.</div>
-      <div class="bar" style="margin-top:0"><button class="sm" id="rLinkCopy">Copy link</button><a class="ghost" id="rLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="rLinkCopy">Copy link</button><a class="ghost" id="rLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="ref" type="button">Preview agreement</button></div>
       <p class="msg" id="rLinkMsg"></p>
     </div>
     <div class="bar" id="dType" style="margin:4px 0 8px"><button class="sm" data-dt="all" aria-pressed="true">All</button><button class="ghost sm" data-dt="dsa">DSA</button><button class="ghost sm" data-dt="ref">Referral</button><button class="ghost sm" data-dt="tc">Telecaller</button><button class="ghost sm" data-dt="con">Connector</button><button class="ghost sm" data-dt="ca">CA</button></div>
@@ -299,7 +299,7 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
   <div class="wrap" id="dBody"></div>
 </section>
 
-<script type="module" src="app.js?v=bl1"></script>
+<script type="module" src="app.js?v=pv1"></script>
 <script>if(!window.Capacitor&&"serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
