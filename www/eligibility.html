@@ -608,7 +608,7 @@ function runAll(){
   prod=keep.prod;txn=keep.txn;ptyp=keep.ptyp;$('roi').value=keep.roi;$('ten').value=keep.ten;$('ltvp').value=keep.ltvp;$('ptype').value=keep.ptype;applyVis();calc();
   allRes={at:today(),rows:out};renderAll();draftSave();
 }
-const REFR={pl:0.75,bl:0.75,hl:0.25,lap:0.40,prof:0.75,ca:0.75,dl:0.75};
+const REFR={pl:0.75,bl:1,hl:0.25,lap:0.40,prof:0.75,ca:0.75,dl:0.75};
 function renderAll(){
   const box=$('allOut');if(!allRes){box.hidden=true;return}
   const r=allRes.rows,best=r.filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt)[0];
