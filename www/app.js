@@ -294,7 +294,8 @@ function openDsa(id) {
     <h3>Bank</h3><dl class="dl">${row('Account holder', a.bank && a.bank.holder)}${row('Account no.', a.bank && a.bank.acno)}${row('IFSC', a.bank && a.bank.ifsc)}${row('Bank', a.bank && a.bank.name)}</dl>
     <h3>Documents</h3><div id="dFiles">${(a.files || []).map(f => `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">${esc(f.kind)}</b> <span class="note">${esc(f.name)}</span></span><span style="display:flex;gap:6px"><button class="ghost sm" data-file="${esc(f.key)}">View</button><button class="ghost sm" data-dl="${esc(f.key)}">Download</button></span></div>`).join('') || '<p class="note">No documents.</p>'}${(a.files || []).length ? '<button class="ghost sm" data-dlall="1" style="margin-top:8px">Download all documents (folder)</button><p class="note" style="margin-top:4px">On laptop (Chrome / Edge): pick a main folder once, e.g. "DSA Documents". A folder per DSA is created inside it. On mobile you get a ZIP.</p>' : ''}</div>
     <h3 style="margin-top:12px">Agreement</h3>
-    <p class="note" style="margin:4px 0">${a.agreed ? '✅ Accepted' : '❌ Not accepted'} · Signed name: <b>${esc(a.signName || '')}</b> · ${esc(fmtD(a.agreedAt))} · <a href="${esc(a.agreementFile || 'dsa-agreement.pdf')}" target="_blank" rel="noopener">Agreement PDF</a></p>
+    <p class="note" style="margin:4px 0">${a.agreed ? '✅ Accepted' : '❌ Not accepted'} · Signed name: <b>${esc(a.signName || '')}</b> · ${esc(fmtD(a.agreedAt))} · <a href="${esc(a.agreementFile || 'dsa-agreement.pdf')}" target="_blank" rel="noopener">Blank agreement</a></p>
+    ${a.agreed ? '<p style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="ghost sm" data-sagr="view">View signed agreement</button><button class="ghost sm" data-sagr="dl">Download signed agreement</button></p>' : ''}
     ${a.proof ? `<h3 style="margin-top:12px">Signature proof</h3><dl class="dl">${row('IP address', a.proof.ip)}${row('IP location', a.proof.ipCity)}${row('Internet provider', a.proof.ipOrg)}${a.proof.lat != null ? `<dt>GPS location</dt><dd><a href="https://maps.google.com/?q=${a.proof.lat},${a.proof.lng}" target="_blank" rel="noopener">${esc(a.proof.lat + ', ' + a.proof.lng)}</a> (±${esc(a.proof.acc)} m)</dd>` : row('GPS location', 'Not allowed')}${row('Server time', a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '')}${row('Device / browser', a.ua)}${row('Platform', a.proof.platform)}${row('Time zone', a.proof.tz)}${row('Agreement fingerprint (SHA-256)', a.proof.agrHash)}</dl>` : ''}
     ${a.sign ? `<img src="${esc(a.sign)}" alt="Signature of ${esc(a.signName || a.name)}" style="max-width:100%;width:340px;border:1px solid var(--line);border-radius:10px;background:#fff">` : ''}
     <h3 style="margin-top:16px">Status</h3>
@@ -306,6 +307,37 @@ function openDsa(id) {
   show('dSheet', true); $('dSheet').scrollTop = 0;
 }
 
+
+// ---- Signed agreement: fill DSA details + signature into the agreement PDF ----
+let _pdfLib = null;
+const loadPdfLib = () => _pdfLib || (_pdfLib = new Promise((res, rej) => { if (window.PDFLib) return res(window.PDFLib); const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; sc.onload = () => res(window.PDFLib); sc.onerror = () => { _pdfLib = null; rej(new Error('Could not load PDF tool. Check internet.')) }; document.head.appendChild(sc) }));
+async function signedAgreement(a) {
+  const P = await loadPdfLib(); const r = await fetch(a.agreementFile || 'dsa-agreement.pdf'); if (!r.ok) throw new Error('Agreement PDF not found');
+  const pdf = await P.PDFDocument.load(await r.arrayBuffer()); const fR = await pdf.embedFont(P.StandardFonts.Helvetica), fB = await pdf.embedFont(P.StandardFonts.HelveticaBold);
+  const pg = pdf.getPages(), H = pg[0].getHeight(), ink = P.rgb(0.05, 0.15, 0.45), A = v => String(v == null ? '' : v).replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+  const put = (p, t, x, yTop, size = 9.5, maxW = 0, bold) => { t = A(t); if (!t) return; const f = bold ? fB : fR; let sz = size; if (maxW) { while (sz > 6 && f.widthOfTextAtSize(t, sz) > maxW) sz -= 0.25; while (f.widthOfTextAtSize(t, sz) > maxW && t.length > 3) t = t.slice(0, -2) } p.drawText(t, { x, y: H - yTop, size: sz, font: f, color: ink }) };
+  const d = new Date(a.agreedAt || Date.now()), dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0'), yy = String(d.getFullYear()).slice(2), full = dd + '/' + mm + '/' + d.getFullYear();
+  const p1 = pg[0]; put(p1, dd, 323, 172.5, 10, 0, 1); put(p1, mm, 355, 172.5, 10, 0, 1); put(p1, yy, 393, 172.5, 10, 0, 1);
+  const bk = a.bank || {}, X = 238, W = 312;
+  put(p1, (a.firm ? a.firm + ' (' + a.name + ')' : a.name), X, 269, 9.5, W, 1);
+  put(p1, [a.address, a.city, a.pin].filter(Boolean).join(', '), X, 290, 9, W);
+  put(p1, (a.pan || '') + (a.aadhaar ? '   |   Aadhaar: XXXX XXXX ' + String(a.aadhaar).replace(/\D/g, '').slice(-4) : ''), X, 310, 9.5, W);
+  put(p1, a.gstin || 'Not applicable', X, 331, 9.5, W);
+  put(p1, [a.mobile, a.email].filter(Boolean).join(' / '), X, 351, 9.5, W);
+  put(p1, [bk.name, bk.acno, bk.ifsc].filter(Boolean).join(', '), X, 372, 9.5, W);
+  const p3 = pg[2]; put(p3, a.signName || a.name, 337, 366, 10, 210, 1); put(p3, 'DSA / Channel Partner' + (a.code ? ' (' + a.code + ')' : ''), 363, 386, 9.5, 190); put(p3, full, 332, 426, 10, 0, 1);
+  let sig = null; if (a.sign) { try { const b = new Uint8Array(await (await fetch(a.sign)).arrayBuffer()); sig = /^data:image\/png/.test(a.sign) ? await pdf.embedPng(b) : await pdf.embedJpg(b) } catch (e) { } }
+  if (sig) { const w = 120, h = Math.min(42, w * sig.height / sig.width); p3.drawImage(sig, { x: 386, y: H - 409 - h / 2 + 4, width: w, height: h }) }
+  put(p3, 'e-Signed online - see Electronic Signature Record (last page)', 304, 440, 7, 250);
+  const p4 = pdf.addPage([pg[0].getWidth(), H]); let y = 70; const line = (k, v) => { put(p4, k, 60, y, 9.5, 150, 1); put(p4, v, 215, y, 9.5, 330); y += 18 };
+  put(p4, 'ATHARVA FINVISOR', 60, 50, 14, 0, 1); put(p4, 'ELECTRONIC SIGNATURE RECORD - DSA AGREEMENT', 60, y, 12, 0, 1); y += 28;
+  const pr = a.proof || {}, sv = a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '';
+  [['DSA name', a.name], ['Firm', a.firm], ['Mobile', a.mobile], ['Email', a.email], ['PAN', a.pan], ['City / PIN', [a.city, a.pin].filter(Boolean).join(' ')], ['Signed name (typed)', a.signName], ['Agreement accepted', a.agreed ? 'Yes - checkbox ticked and signed' : 'No'], ['Signed at (device time)', a.agreedAt ? fmtD(a.agreedAt) : ''], ['Server time (Google)', sv], ['IP address', pr.ip], ['IP location', pr.ipCity], ['Internet provider', pr.ipOrg], ['GPS location', pr.lat != null ? pr.lat + ', ' + pr.lng + ' (+/- ' + pr.acc + ' m)' : 'Not allowed by signer'], ['Device / browser', a.ua], ['Platform / time zone', [pr.platform, pr.tz].filter(Boolean).join(' / ')], ['Agreement SHA-256', pr.agrHash], ['Application ID', a.id]].forEach(([k, v]) => line(k, v));
+  y += 10; put(p4, 'Signature:', 60, y + 10, 9.5, 0, 1); if (sig) { const w = 170, h = Math.min(70, w * sig.height / sig.width); p4.drawImage(sig, { x: 215, y: H - y - h, width: w, height: h }); y += h + 20 } else y += 30;
+  put(p4, 'This agreement was accepted and signed electronically through the Atharva Finvisor DSA registration form.', 60, y, 8.5, 480); y += 13;
+  put(p4, 'The SHA-256 fingerprint above identifies the exact agreement text shown to the signer. PDF generated: ' + fmtD(Date.now()), 60, y, 8.5, 480);
+  return new Blob([await pdf.save()], { type: 'application/pdf' });
+}
 // ---- DSA documents: collect, save to folder (Chrome/Edge) or ZIP ----
 const safeN = x => String(x || '').trim().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'file';
 const saveBlob = (blob, name) => { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 60000) };
@@ -320,7 +352,7 @@ async function dsaCollect(a, only) {
     out.push({ name: n + ext, blob: new Blob([u8], { type: parts[0].type || 'application/octet-stream' }) }) }
   if (only) return out;
   if (a.sign) { try { out.push({ name: 'Signature.jpg', blob: await (await fetch(a.sign)).blob() }) } catch (e) { } }
-  try { const r = await fetch(a.agreementFile || 'dsa-agreement.pdf'); if (r.ok) out.push({ name: 'DSA_Agreement.pdf', blob: await r.blob() }) } catch (e) { }
+  try { out.push({ name: 'DSA_Agreement_Signed.pdf', blob: await signedAgreement(a) }) } catch (e) { try { const r = await fetch(a.agreementFile || 'dsa-agreement.pdf'); if (r.ok) out.push({ name: 'DSA_Agreement.pdf', blob: await r.blob() }) } catch (e2) { } }
   const p = a.proof || {}, bk = a.bank || {}, sv = a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '';
   const txt = ['ATHARVA FINVISOR - DSA APPLICATION', '', 'Name: ' + (a.name || ''), 'Mobile: ' + (a.mobile || ''), 'Email: ' + (a.email || ''), 'Firm: ' + (a.firm || ''), 'City / PIN: ' + (a.city || '') + ' ' + (a.pin || ''), 'Address: ' + (a.address || ''), 'PAN: ' + (a.pan || ''), 'Aadhaar: ' + (a.aadhaar || ''), 'GSTIN: ' + (a.gstin || ''), '', 'Bank holder: ' + (bk.holder || ''), 'Account no.: ' + (bk.acno || ''), 'IFSC: ' + (bk.ifsc || ''), 'Bank: ' + (bk.name || ''), '', 'Status: ' + (a.status || '') + (a.code ? ' | DSA code: ' + a.code : ''), '', 'AGREEMENT SIGNATURE PROOF', 'Accepted: ' + (a.agreed ? 'Yes' : 'No'), 'Signed name: ' + (a.signName || ''), 'Signed at (device): ' + (a.agreedAt ? fmtD(a.agreedAt) : ''), 'Server time: ' + sv, 'IP address: ' + (p.ip || ''), 'IP location: ' + (p.ipCity || ''), 'Internet provider: ' + (p.ipOrg || ''), 'GPS: ' + (p.lat != null ? p.lat + ', ' + p.lng + ' (+/-' + p.acc + ' m)' : 'Not allowed'), 'Device / browser: ' + (a.ua || ''), 'Platform: ' + (p.platform || ''), 'Time zone: ' + (p.tz || ''), 'Agreement SHA-256: ' + (p.agrHash || ''), '', 'Downloaded: ' + fmtD(Date.now())].join('\r\n');
   out.push({ name: 'Details_and_Signature_Proof.txt', blob: new Blob([txt], { type: 'text/plain' }) });
@@ -357,6 +389,8 @@ async function makeZip(files) {
 $('dBody').addEventListener('click', async e => {
   const a = dsaCur; if (!a) return; const msg = $('dMsg');
   const fk = e.target.dataset.file;
+  const sg = e.target.dataset.sagr;
+  if (sg) { const b = e.target, t0 = b.textContent; b.textContent = 'Preparing…'; try { const blob = await signedAgreement(a); if (sg === 'dl') saveBlob(blob, dsaFolderName(a) + '_DSA_Agreement_Signed.pdf'); else { const u = URL.createObjectURL(blob); if (!window.open(u, '_blank')) saveBlob(blob, dsaFolderName(a) + '_DSA_Agreement_Signed.pdf') } b.textContent = t0 } catch (err) { b.textContent = t0; msg.className = 'msg err'; msg.textContent = err.message || String(err) } return }
   const dlk = e.target.dataset.dl, dla = e.target.dataset.dlall;
   if (dlk || dla) { const b = e.target, t0 = b.textContent; b.textContent = 'Preparing…'; msg.textContent = ''; try { const out = await dsaCollect(a, dlk ? [dlk] : null); if (!out.length) throw new Error('No files found'); if (dlk) { saveBlob(out[0].blob, out[0].name) } else { const r = await dsaSaveFolder(a, out); msg.className = 'msg ok'; msg.textContent = r } b.textContent = t0 } catch (err) { b.textContent = t0; if (err && err.name === 'AbortError') return; msg.className = 'msg err'; msg.textContent = err && err.message && !err.code ? err.message : authErr(err) } return }
   if (fk) { const b = e.target; b.textContent = 'Opening…'; try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const parts = snap.docs.map(d => d.data()).filter(x => x.key === fk).sort((x, y) => x.i - y.i); if (!parts.length) throw new Error('File not found'); const bin = atob(parts.map(p => p.data).join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)u8[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u8], { type: parts[0].type })); const w = window.open(url, '_blank'); if (!w) { const l = document.createElement('a'); l.href = url; l.download = parts[0].name; l.click() } b.textContent = 'View' } catch (err) { b.textContent = 'View'; msg.className = 'msg err'; msg.textContent = authErr(err) } return }
