@@ -530,9 +530,9 @@ function calc(){
     const useBank=hasSrc('bank'),g=hasSrc('gst')?num('gstT'):0,gp=num('gstp'),abb=useBank?num('abb'):0,abb3=useBank?num('abb3'):0,x=num('abbx')||1,t=useBank?num('turn'):0,tp=num('turnp');
     if(cash>0){const r=fit(cash*k-obl+coCap,Infinity,roi,n);progs.push({k:'itr',name:'ITR program',...r,why:`Cash income ${inr(cash)}/mo × ${k} − EMIs ${inr(obl)}`+(manSrc.itr&&!itrSlots.some(y=>y&&y.found&&Object.keys(y.found).length)?' · figures typed manually':'')})}else progs.push({k:'itr',name:'ITR program',na:'ITR not uploaded'});
     if(g>0){const r=sec?fit(g/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,g*gp/100,roi,n);progs.push({k:'gst',name:'GST turnover',...r,why:(sec?`GST turnover ${lakh(g)} at a 10% margin × ${k}`:`GST turnover ${lakh(g)} × ${gp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'gst',name:'GST turnover',na:'GSTR-3B not uploaded'});
-    if(abb>0){const r=fit(abb/x-obl+coCap,Infinity,roi,n);progs.push({k:'abb6',name:'Banking – ABB 6 months',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb6',name:'Banking – ABB 6 months',na:'Bank statement not uploaded / ABB not entered'});
-    if(abb3>0){const r=fit(abb3/x-obl+coCap,Infinity,roi,n);progs.push({k:'abb3',name:'Banking – ABB 3 months',...r,why:`ABB ${inr(abb3)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb3',name:'Banking – ABB 3 months',na:'Bank statement not uploaded / ABB not entered'});
-    if(t>0){const r=sec?fit(t/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,t*tp/100,roi,n);progs.push({k:'turn',name:'Bank credit turnover',...r,why:(sec?`Credits ${lakh(t)}/yr at a 10% margin × ${k}`:`Credits ${lakh(t)}/yr × ${tp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'turn',name:'Bank credit turnover',na:'Bank statement not uploaded'});
+    if(abb>0){const r=fit(abb/x-obl,Infinity,roi,n);progs.push({k:'abb6',name:'Banking – ABB 6 months',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb6',name:'Banking – ABB 6 months',na:'Bank statement not uploaded / ABB not entered'});
+    if(abb3>0){const r=fit(abb3/x-obl,Infinity,roi,n);progs.push({k:'abb3',name:'Banking – ABB 3 months',...r,why:`ABB ${inr(abb3)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb3',name:'Banking – ABB 3 months',na:'Bank statement not uploaded / ABB not entered'});
+    if(t>0){const r=sec?fit(t/12*0.10*k-obl,Infinity,roi,n):fit(Infinity,t*tp/100,roi,n);progs.push({k:'turn',name:'Bank credit turnover',...r,why:(sec?`Credits ${lakh(t)}/yr at a 10% margin × ${k}`:`Credits ${lakh(t)}/yr × ${tp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'turn',name:'Bank credit turnover',na:'Bank statement not uploaded'});
     if(prod==='prof'){const pt=$('proType').value,yrs=proYrsOf(),mn=num('proMin'),mx=num('proMax');
       if(!pt)progs.push({k:'deg',name:'Degree program',na:'Select the profession / degree'});
       else if(yrs<mn)progs.push({k:'deg',name:'Degree program',na:`Practice ${yrs||0} yrs; lender needs ${mn}+ yrs`});
@@ -676,7 +676,7 @@ async function readPdf(file,pw,msg){
 }
 /* statement rows: ISO dates to dd/mm/yyyy; a row whose amounts sit on the next printed line (wrapped narration) is joined */
 function mergeRows(lines){
-  const AMT=/\d[\d,]*\.\d{2}/g,hasD=l=>RX_DATE.test(l.slice(0,30)),nA=l=>(l.match(AMT)||[]).length;
+  const AMT=/\d[\d,]*\.\d{1,2}(?!\d)/g,hasD=l=>RX_DATE.test(l.slice(0,30)),nA=l=>(l.match(AMT)||[]).length;
   const L=lines.map(l=>String(l).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1'));const out=[];
   for(let i=0;i<L.length;i++){let l=L[i];
     if(hasD(l)&&nA(l)<2){let j=i+1,t=l;while(j<L.length&&j<=i+3&&!hasD(L[j])){t+=' '+L[j];j++;if(nA(t)>=2)break}
@@ -686,9 +686,9 @@ function mergeRows(lines){
 function classify(lines){
   const res=[];
   lines.forEach(l=>{if(l.length<8||RX_NOT.test(l))return;let t=null;
-    const hasTx=RX_DATE.test(l)&&/\d[\d,]*\.\d{2}/.test(l);
+    const hasTx=RX_DATE.test(l)&&/\d[\d,]*\.\d{1,2}(?!\d)/.test(l);
     if(RX_RET.test(l)){if(!hasTx)return;t=RX_CHG.test(l)?'chg':RX_OUT.test(l)?'out':'in'}
-    else if(RX_EMI.test(l)&&hasTx&&/\bDR\b|DEBIT|\bD\b|-/i.test(l))t='emi';
+    else if(RX_EMI.test(l)&&hasTx&&/\bDR\b|DEBIT|\bD\b|-/i.test(l)&&!/^\s*\(?CR\b/i.test((l.replace(RX_DATE,' ').match(/\d[\d,]*\.\d{1,2}(?!\d)\s*(\(?\s*(?:CR|DR)\b\)?)?/i)||['',''])[1]||''))t='emi';
     if(t)res.push({t,l,d:(l.match(RX_DATE)||[''])[0],on:t!=='emi'||true})});
   return res;
 }
@@ -700,7 +700,7 @@ function parseBalances(lines){
     const head=l.slice(0,30),dm=head.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ,]+(\d{2,4})/);if(!dm)continue;
     let mo=/^\d+$/.test(dm[2])?+dm[2]-1:MON3[dm[2].toLowerCase()];let y=+dm[3];if(y<100)y+=2000;
     if(mo==null||mo<0||mo>11||+dm[1]<1||+dm[1]>31||y<2000)continue;
-    const am=[...l.slice(dm.index+dm[0].length).matchAll(/(-?[\d,]*\d\.\d{2})(\s*\(?(Cr|Dr|CR|DR)\)?)?/g)];if(am.length<2)continue;
+    const am=[...l.slice(dm.index+dm[0].length).matchAll(/(-?[\d,]*\d\.\d{1,2})(?!\d)(\s*\(?(Cr|Dr|CR|DR)\)?)?/g)];if(am.length<2)continue;
     const lb=am[am.length-1];let bal=parseFloat(lb[1].replace(/,/g,''));if(lb[3]&&/dr/i.test(lb[3]))bal=-Math.abs(bal);
     tx.push({d:new Date(y,mo,+dm[1]),bal,l});
   }
@@ -732,7 +732,7 @@ function renderAbb(){
 function renderS(){
   try{renderEmi()}catch(e){}
   {const ib=sLines.map((x,i)=>[x,i]).filter(([x])=>x.t==='in'),multi=stm.filter(Boolean).length>1;
-   const amtOf=l=>{const m=l.replace(RX_DATE,'').match(/\d[\d,]*\.\d{2}/);return m?'₹'+m[0]:''};
+   const amtOf=l=>{const m=l.replace(RX_DATE,'').match(/\d[\d,]*\.\d{1,2}(?!\d)/);return m?'₹'+m[0]:''};
    $('bList').innerHTML=ib.length?`<h3 style="font-size:16px;margin:4px 0 6px">Inward bounce entries (${ib.filter(([x])=>x.on).length})</h3><div class="scroll"><table><thead><tr><th>Date</th><th style="text-align:right">Amount</th><th>Entry</th><th></th></tr></thead><tbody>${ib.map(([x,i])=>`<tr style="${x.on?'':'opacity:.45;text-decoration:line-through'}"><td style="white-space:nowrap">${esc(x.d||'—')}${multi&&x.a?'<br><span class="note">Stmt '+x.a+'</span>':''}</td><td class="n">${esc(amtOf(x.l))}</td><td>${esc(x.l)}</td><td><button type="button" class="ghost sm" data-bt="${i}" style="min-height:32px;padding:2px 8px;font-size:12px">${x.on?'Not a bounce':'Count again'}</button></td></tr>`).join('')}</tbody></table></div><p class="note">If an entry is wrong, tap "Not a bounce"; the count and eligibility update automatically.</p>`:''}
   const on=sLines.filter(x=>x.on),cnt=t=>on.filter(x=>x.t===t).length;
   $('sIn').textContent=cnt('in');$('sOutw').textContent=cnt('out');$('sChg').textContent=cnt('chg');$('sEmi').textContent=cnt('emi');
@@ -745,11 +745,11 @@ $('sRows').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){
 function salAvg(){const sc=(abbRes&&abbRes.salCr||[]).slice(-3);return sc.length?sc.reduce((a,x)=>a+x.v,0)/sc.length:0}
 /* statement se running loans / EMI clearance */
 const LENDERS=[['BAJAJ','Bajaj Finance'],['HDFC','HDFC'],['ICICI','ICICI'],['AXIS','Axis'],['KOTAK','Kotak'],['IDFC','IDFC First'],['TATA CAP','Tata Capital'],['TATACAP','Tata Capital'],['ADITYA','Aditya Birla'],['ABFL','Aditya Birla'],['LTFS','L&T Finance'],['L&T','L&T Finance'],['L AND T','L&T Finance'],['GODREJ','Godrej Capital'],['POONAWALLA','Poonawalla'],['PIRAMAL','Piramal'],['CHOLA','Chola'],['MUTHOOT','Muthoot'],['HOME CREDIT','Home Credit'],['FULLERTON','SMFG India Credit'],['SMFG','SMFG India Credit'],['AU SMALL','AU Bank'],['AUBANK','AU Bank'],['IIFL','IIFL'],['CAPRI','Capri'],['SBI','SBI'],['STATE BANK','SBI'],['PNB','PNB'],['CANARA','Canara'],['LICHF','LIC Housing'],['LIC HOUSING','LIC Housing'],['MAHINDRA','Mahindra Finance'],['HERO FIN','Hero FinCorp'],['HEROFIN','Hero FinCorp'],['TVS','TVS Credit'],['KREDITBEE','KreditBee'],['MONEYVIEW','MoneyView'],['NAVI','Navi'],['INDUSIND','IndusInd'],['YES BANK','Yes Bank'],['AADHAR','Aadhar Housing'],['SHRIRAM','Shriram'],['DMI','DMI Finance'],['CENTRAL BANK','Central Bank']];
-const RX_NOTLOAN=/MUTUAL|\bMF\b|\bSIP\b|CAMS|KFIN|BSE STAR|INSURANCE|PREMIUM|LIC OF INDIA|ZERODHA|GROWW|UPSTOX|NPS|PPF|ELECTRIC|BILL|DTH|RECHARGE/i;
+const RX_NOTLOAN=/MUTUAL|\bMF\b|\bSIP\b|\bMUT\b|ICIPRU|\bAMC\b|CAMS|KFIN|BSE STAR|INSURANCE|PREMIUM|LIC OF INDIA|ZERODHA|GROWW|UPSTOX|NPS|PPF|ELECTRIC|BILL|DTH|RECHARGE/i;
 function lendOf(l){const u=l.toUpperCase();for(const [k,n] of LENDERS)if(u.includes(k))return n;
   const w=u.replace(RX_DATE,' ').replace(/[\d,.:\/\-]+/g,' ').replace(/\b(NACH|ACH|ECS|DR|CR|SI|MANDATE|DEBIT|EMI|RETURN|RTN|RET|INSUFFICIENT|INSUFF|FUNDS?|BOUNCE|CHG|CHARGES?|TO|BY|THE|LTD|LIMITED|PVT|DD|NA|FT|IMPS|NEFT)\b/g,' ').trim().split(/\s+/).filter(x=>x.length>2).slice(0,2).join(' ');return w?w.charAt(0)+w.slice(1).toLowerCase():'Other'}
 function monOf(d){if(!d)return '';const m=d.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ,]+(\d{2,4})/);if(!m)return '';let mo=/^\d+$/.test(m[2])?+m[2]-1:MON3[m[2].toLowerCase()];let y=+m[3];if(y<100)y+=2000;if(mo==null||mo<0||mo>11)return '';return y+'-'+String(mo+1).padStart(2,'0')}
-function amtOfLine(l){const a=[...l.replace(RX_DATE,' ').matchAll(/\d[\d,]*\.\d{2}/g)].map(x=>parseFloat(x[0].replace(/,/g,'')));return a.length>=2?a[0]:a[0]||0}
+function amtOfLine(l){const a=[...l.replace(RX_DATE,' ').matchAll(/\d[\d,]*\.\d{1,2}(?!\d)/g)].map(x=>parseFloat(x[0].replace(/,/g,'')));return a.length>=2?a[0]:a[0]||0}
 let emiRes=null;
 function buildEmi(){
   const em=sLines.filter(x=>x.t==='emi'&&!RX_NOTLOAN.test(x.l)),bn=sLines.filter(x=>x.t==='in'&&x.on);
@@ -842,6 +842,7 @@ async function runFile(i){
   }catch(e){msg.textContent=e&&e.name==='PasswordException'?'This PDF is password protected. Enter the password and choose the file again.':'Could not read file: '+(e&&e.message||e)}
 }
 $('stSlots').addEventListener('change',e=>{const i=e.target.dataset.st,j=e.target.dataset.stpw;if(i!=null)runFile(+i);else if(j!=null){const f=$(+j?'pdf'+(+j+1):'pdf');if(f&&f.files[0])runFile(+j)}});
+var pwT=null;$('stSlots').addEventListener('input',e=>{const j=e.target.dataset.stpw;if(j==null)return;clearTimeout(pwT);pwT=setTimeout(()=>{const f=$(+j?'pdf'+(+j+1):'pdf');if(f&&f.files[0]&&e.target.value.length>=4)runFile(+j)},900)});
 $('stSlots').addEventListener('input',e=>{const b=e.target.dataset.stb,a=e.target.dataset.sta;if(b!=null&&stm[+b])stm[+b].bank=e.target.value;if(a!=null&&stm[+a])stm[+a].acno=e.target.value;if((b!=null||a!=null)&&window._cfReady)cfAuto()});
 $('stSlots').addEventListener('change',e=>{const t=e.target.dataset.stt,l=e.target.dataset.stl,r=e.target.dataset.str;if(t!=null&&stm[+t]){stm[+t].atype=e.target.value;if(/Overdraft/.test(e.target.value)&&!stm[+t].odRoi)stm[+t].odRoi=11;stRender();stCombine()}if(l!=null&&stm[+l]){stm[+l].odLim=nnum(e.target.value);stCombine()}if(r!=null&&stm[+r]){stm[+r].odRoi=nnum(e.target.value);stCombine()}});
 $('stSlots').addEventListener('click',e=>{const r=e.target.dataset.strm;if(r==null)return;stm[+r]=null;stRender();stCombine()});
@@ -1105,13 +1106,13 @@ let draftT=null;function draftSave(){clearTimeout(draftT);draftT=setTimeout(()=>
 function cfAuto(){draftSave();if(!curId)return;clearTimeout(cfTimer);cfTimer=setTimeout(()=>cfSave(true),1500)}
 $('custName').addEventListener('input',cfAuto);
 $('proType').addEventListener('change',()=>{calc();draftSave()});
-function freshReset(){if(curId)cfSave(true);curId=null;docDirty=false;clearTimeout(autoT);store.set('ac_cur',null);try{localStorage.removeItem('ac_draft')}catch(e){}
+function freshReset(save){if(save&&curId)cfSave(true);curId=null;docDirty=false;clearTimeout(autoT);store.set('ac_cur',null);try{localStorage.removeItem('ac_draft')}catch(e){}
   const f={};fields.forEach(i=>f[i.id]=KEEP.includes(i.id)?i.defaultValue:'');f.obl='0';f.coObl='0';f.btBnc='0';f.bnc='0';f.roi=PDEF.pl.roi;f.ten=PDEF.pl.ten;f.ltvp='';
   manSrc={itr:false,gst:false,bank:false};
   cfApply({name:'',mode:'sal',prod:'pl',ptyp:'tl',txn:'fresh',ptype:'res',co:'none',basis:'avg2',f,loans:[],itr:[],gst:[],gstGap:'',sl:[],abb:null,slips:[],coDocs:{slips:[],itr:[],st:null}});
   try{$('prod').value='pl-sal'}catch(e){}cfRender();$('cfMsg').textContent='Fresh page. Saved customers are in the list above.'}
-freshReset();
-$('cfFresh').onclick=()=>{freshReset();window.scrollTo({top:0,behavior:'smooth'});$('custName').focus()};
+freshReset(false);
+$('cfFresh').onclick=()=>{freshReset(true);window.scrollTo({top:0,behavior:'smooth'});$('custName').focus()};
 cfRender();window._cfReady=true;
 window.addEventListener('pagehide',()=>{try{localStorage.setItem('ac_draft',JSON.stringify(snap()))}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{localStorage.setItem('ac_draft',JSON.stringify(snap()))}catch(e){}});
 
