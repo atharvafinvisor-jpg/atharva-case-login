@@ -191,13 +191,19 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
   </div>
 
   <div id="v-dsa" class="wrap" hidden>
-    <div class="row" style="display:block;background:#fbf7eb;border-color:#efe6cc">
+    <div class="row" id="dCardDsa" style="display:block;background:#fbf7eb;border-color:#efe6cc">
       <b>DSA registration link</b>
       <div class="note" style="margin:2px 0 8px">Send this link to a new DSA. They submit their details, 5 documents and sign the agreement.</div>
       <div class="bar" style="margin-top:0"><button class="sm" id="dLinkCopy">Copy link</button><a class="ghost" id="dLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
       <p class="msg" id="dLinkMsg"></p>
     </div>
-    <div class="row" style="display:block;background:#eef4fb;border-color:#d6e3f3">
+    <div class="row" id="dCardTc" hidden style="display:block;background:#eef8f1;border-color:#d3eadb">
+      <b>Telecaller registration link</b>
+      <div class="note" style="margin:2px 0 8px">For commission-based telecallers. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo. Commission: BL 1% · PL 0.75% · DL 0.75% · HL/LAP 0.30%. Minimum 3 working hours per day.</div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="tLinkCopy">Copy link</button><a class="ghost" id="tLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
+      <p class="msg" id="tLinkMsg"></p>
+    </div>
+    <div class="row" id="dCardRef" style="display:block;background:#eef4fb;border-color:#d6e3f3">
       <b>Referral partner (Freelancer) link</b>
       <div class="note" style="margin:2px 0 8px">For freelancers who only refer customers. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo. Commission: BL 0.75% · PL 0.75% · HL 0.25% · LAP 0.40% · Doctor/CA 0.75%.</div>
       <div class="bar" style="margin-top:0"><button class="sm" id="rLinkCopy">Copy link</button><a class="ghost" id="rLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a></div>
@@ -233,6 +239,7 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
     <button data-v="elig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/></svg>Eligibility</button>
     <button data-v="team" id="navTeam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-4 4-4s3 2 3 4"/></svg>Team</button>
     <button data-v="dsa" id="navDsa" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>DSA</button>
+    <button data-v="tc" id="navTc" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Telecaller</button>
     <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Profile</button>
   </nav>
 </section>
@@ -267,7 +274,7 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
   <div class="wrap" id="dBody"></div>
 </section>
 
-<script type="module" src="app.js?v=rf2"></script>
+<script type="module" src="app.js?v=tc1"></script>
 <script>if(!window.Capacitor&&"serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
