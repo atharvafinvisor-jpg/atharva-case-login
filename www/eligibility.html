@@ -122,7 +122,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
           <p class="note" style="margin:6px 0 0">Upload the backup on another phone/laptop — it is merged with the customers there; nothing is deleted.</p>
         </details></div>
       <div hidden style="margin-bottom:18px"><label for="ctype" style="font-size:16px;color:var(--ink)">Customer type</label><select id="ctype" style="font-weight:700"><option value="sal">Salaried (PL / HL / LAP)</option><option value="bus">Self-employed / Business (BL)</option></select><p class="note" id="ctypeHint" style="margin:6px 0 0"></p></div>
-      <div class="f" style="margin-bottom:18px"><div><label for="prod" style="font-size:16px;color:var(--ink)">Loan product</label><select id="prod" style="font-weight:700"><option value="pl-sal">PL – Salaried</option><option value="bl-bus">BL – Business</option><option value="hl-sal">HL – Salaried</option><option value="hl-bus">HL – Self-employed</option><option value="lap-sal">LAP – Salaried</option><option value="lap-bus">LAP – Self-employed</option></select></div>
+      <div class="f" style="margin-bottom:18px"><div><label for="prod" style="font-size:16px;color:var(--ink)">Loan product</label><select id="prod" style="font-weight:700"><option value="pl-sal">PL – Salaried</option><option value="bl-bus">BL – Business</option><option value="prof-bus">Doctor / CA loan (Professional)</option><option value="hl-sal">HL – Salaried</option><option value="hl-bus">HL – Self-employed</option><option value="lap-sal">LAP – Salaried</option><option value="lap-bus">LAP – Self-employed</option></select></div>
       <div><label for="ptyp" style="font-size:16px;color:var(--ink)">Product type</label><select id="ptyp" style="font-weight:700"><option value="tl">TL (term loan)</option><option value="od">OD / DOD</option></select></div>
       <div class="m-sec"><label for="txn" style="font-size:16px;color:var(--ink)">Fresh ya BT?</label><select id="txn" style="font-weight:700"><option value="fresh">Fresh loan</option><option value="bt">BT (+ top-up)</option></select></div></div>
       
@@ -130,7 +130,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
       <form class="f" id="ef" onsubmit="return false">
         <div class="m-sal w sec"><h3>1 · Salary slip</h3><p class="note">Salary slips of the last 3 months. Net salary fills automatically.</p></div>
         <div class="m-sal w itr"><label for="slipF">Upload salary slips (1–3 together) — PDF, photo or screenshot</label><input type="file" id="slipF" accept=".pdf,.txt,image/*" multiple><div style="margin-top:8px"><input id="slipPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="slipMsg" aria-live="polite"></p><div id="slipOut"></div></div>
-        <div class="m-sal"><label for="sal">Net monthly salary (₹)</label><input id="sal" inputmode="numeric" value="65000"></div>
+        <div class="m-sal"><label for="sal">Net monthly salary (₹)</label><input id="sal" inputmode="numeric" value=""></div>
         <div class="m-sal"><label for="foir">FOIR %</label><input id="foir" inputmode="decimal" value="70"></div>
         <div class="m-sal w sec"><h3>2 · Bank statement (salary account)</h3><p class="note">To check bounces and salary credits.</p></div>
         <div id="slotSal" style="display:contents"><div class="w itr" id="stmtBlock">
@@ -163,11 +163,16 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
           </div>
         </div></div>
 
+        <div class="w sec m-prof"><h3>Doctor / CA details</h3><p class="note">Professional loan for doctors and CAs. Lenders check the degree, years of practice after qualification, ITR and banking. The degree program needs minimal income documents.</p></div>
+        <div class="m-prof"><label for="proType">Profession / degree</label><select id="proType"><option value="">— Select —</option><option value="mbbs">Doctor – MBBS</option><option value="pg">Doctor – MD / MS / DM / DNB (PG)</option><option value="bds">Dentist – BDS / MDS</option><option value="ayush">Doctor – BAMS / BHMS</option><option value="ca">CA (Certificate of Practice)</option><option value="oth">CS / CMA / Architect / other</option></select></div>
+        <div class="m-prof"><label for="proYrs">Years of practice after qualification</label><input id="proYrs" inputmode="decimal" value=""></div>
+        <div class="m-prof"><label for="proMin">Min. years of practice (lender policy)</label><input id="proMin" inputmode="decimal" value="3"></div>
+        <div class="m-prof"><label for="proMax">Degree program max loan (₹, lender policy)</label><input id="proMax" inputmode="numeric" value="2000000"></div>
         <div class="m-bus w sec"><h3>1 · ITR program</h3><p class="note">On income tax return profit.</p></div>
         <div class="m-bus w itr"><h3 style="font-size:18px;margin-bottom:6px">ITR upload — year-wise</h3><p class="note" style="margin:0 0 10px">Put each year in its own box. Figures fill automatically and a comparison is shown below.</p><div style="margin-bottom:10px"><input id="itrPw" type="password" autocomplete="off" placeholder="PDF password, if any (ITR-V: PAN + DOB)"></div><div id="itrSlots"></div><div><label for="itrBasis">Income to use for eligibility</label><select id="itrBasis"><option value="avg2">Average of last 2 years</option><option value="latest">Latest year only</option><option value="avg3">Average of last 3 years</option><option value="low">Lower of latest and 2-year average</option></select></div><p class="note" id="itrMsg" aria-live="polite"></p><div id="itrFound"></div></div>
-        <div class="m-bus"><label for="np">Net profit, last ITR (₹/yr)</label><input id="np" inputmode="numeric" value="900000"></div>
-        <div class="m-bus"><label for="dep">Depreciation (₹/yr)</label><input id="dep" inputmode="numeric" value="80000"></div>
-        <div class="m-bus"><label for="intr">Interest paid on loans (₹/yr)</label><input id="intr" inputmode="numeric" value="60000"></div>
+        <div class="m-bus"><label for="np">Net profit, last ITR (₹/yr)</label><input id="np" inputmode="numeric" value=""></div>
+        <div class="m-bus"><label for="dep">Depreciation (₹/yr)</label><input id="dep" inputmode="numeric" value=""></div>
+        <div class="m-bus"><label for="intr">Interest paid on loans (₹/yr)</label><input id="intr" inputmode="numeric" value=""></div>
         <div class="m-bus"><label for="rem">Partner salary / remuneration (₹/yr)</label><input id="rem" inputmode="numeric" value="0"></div>
         <div class="m-bus w sec"><h3>2 · GST program</h3><p class="note">On GSTR-3B turnover.</p></div>
         <div class="m-bus w itr"><label for="gstF">Upload GSTR-3B (PDF, several months together)</label><input type="file" id="gstF" accept=".pdf,.txt" multiple><p class="note" id="gstMsg" aria-live="polite">Choose GSTR-3B for the last 12 months. Turnover adds up automatically.</p><div id="gstOut"></div></div>
@@ -177,9 +182,10 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 
         <div class="m-bus w sec"><h3>3 · Banking program</h3><p class="note">ABB, credit turnover and bounces fill automatically when a statement is uploaded.</p></div>
         <div id="slotBus" style="display:contents"></div>
-        <div class="m-bank"><label for="abb">Average bank balance, ABB (₹)</label><input id="abb" inputmode="numeric" value="75000"></div>
+        <div class="m-bank"><label for="abb">ABB – last 6 months (₹)</label><input id="abb" inputmode="numeric" value=""></div>
+        <div class="m-bank"><label for="abb3">ABB – last 3 months (₹)</label><input id="abb3" inputmode="numeric" value=""></div>
         <div class="m-bank"><label for="abbx">ABB to EMI ratio (×)</label><input id="abbx" inputmode="decimal" value="1.5"></div>
-        <div class="m-bank"><label for="turn">Credit turnover, last 12 months (₹)</label><input id="turn" inputmode="numeric" value="4800000"></div>
+        <div class="m-bank"><label for="turn">Credit turnover, last 12 months (₹)</label><input id="turn" inputmode="numeric" value=""></div>
         <div class="m-bank"><label for="turnp">Max loan % of turnover</label><input id="turnp" inputmode="decimal" value="15"></div>
 
         <div class="w sec"><h3>Co-applicant</h3><p class="note">To add spouse or parent/child income. Enter their running loan EMIs separately.</p></div>
@@ -211,7 +217,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
         <div class="w sec" style="border-top-color:var(--line)"><h3>Running loans</h3><p class="note">Add each loan from the CIBIL report. EMIs of loans that will continue are added to obligation automatically.</p></div>
         <div class="w itr" style="margin-bottom:10px"><label for="cibF">Upload CIBIL report PDF (loans fill automatically)</label><input type="file" id="cibF" accept=".pdf,.txt"><div style="margin-top:8px"><input id="cibPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="cibMsg" aria-live="polite">Uploading replaces the loan list below.</p></div>
         <div class="w"><div id="loans"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="addLoan">+ Add loan</button><button type="button" class="ghost" id="clrLoans">Remove all loans</button></div><div class="rows" id="loanSum" style="margin-top:10px"></div></div>
-        <div><label for="obl">Existing EMIs, continuing (₹/month)</label><input id="obl" inputmode="numeric" value="12000"></div>
+        <div><label for="obl">Existing EMIs, continuing (₹/month)</label><input id="obl" inputmode="numeric" value="0"></div>
         <div><label for="roi">Rate of interest (% p.a.)</label><input id="roi" inputmode="decimal" value="11.5"></div>
         <div><label for="ten">Tenure (months)</label><input id="ten" inputmode="numeric" value="84"></div>
         <div><label for="cib">CIBIL score</label><input id="cib" inputmode="numeric" value="742"></div>
@@ -454,7 +460,7 @@ function renderPol(){
 function lenderFit(ctx){
   const loanB6=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.slice(-6).includes(k))).length;
   const turnL=Math.max(num('gstT'),num('turn'))/1e5;
-  const rows=lpol.filter(p=>p.on&&(p.prods||'ul hl lap').split(' ').some(x=>prod==='pl'?x==='ul':prod==='bl'?(x==='ul'||x==='bl'):x===prod)).map(p=>{const why=[];let amt=0;
+  const rows=lpol.filter(p=>p.on&&(p.prods||'ul hl lap').split(' ').some(x=>prod==='pl'?x==='ul':prod==='bl'||prod==='prof'?(x==='ul'||x==='bl'):x===prod)).map(p=>{const why=[];let amt=0;
     if(ctx.cib&&ctx.cib<p.cib)why.push('CIBIL '+p.cib+'+ needed');
     if(ctx.bnc>p.bnc)why.push('inward bounce max '+p.bnc);
     if(loanB6>p.lb)why.push(p.lb?'loan bounce max '+p.lb+' (6m)':'no loan bounce allowed in 6 months');
@@ -474,13 +480,13 @@ $('polReset').onclick=()=>{lpol=JSON.parse(JSON.stringify(LPOL0));store.set('ac_
 /* product: UL / HL / LAP, fresh / BT */
 const normP=(p,m)=>p==='ul'||p==='od'?(m==='sal'?'pl':'bl'):(p||'pl');
 let txn=store.get('ac_txn','fresh'),ptyp=store.get('ac_ptyp','tl');if(store.get('ac_prod','')==='od')ptyp='od';let prod=normP(store.get('ac_prod','pl'),store.get('ac_mode','sal'));
-const PDEF={pl:{roi:11.5,ten:84},bl:{roi:14,ten:84},hl:{roi:8.75,ten:240},lap:{roi:10,ten:180}};
+const PDEF={pl:{roi:11.5,ten:84},bl:{roi:14,ten:84},prof:{roi:11,ten:84},hl:{roi:8.75,ten:240},lap:{roi:10,ten:180}};
 const LTVT={res:65,com:55,ind:50,plot:50};
-function applyVis(){const sp=prod==='hl'||prod==='lap';document.querySelectorAll('.m-sec').forEach(e=>e.hidden=!sp);document.querySelectorAll('.m-bt').forEach(e=>e.hidden=!sp||txn!=='bt');document.querySelectorAll('.m-od').forEach(e=>e.hidden=ptyp!=='od');
+function applyVis(){const sp=prod==='hl'||prod==='lap';document.querySelectorAll('.m-prof').forEach(e=>e.hidden=prod!=='prof');document.querySelectorAll('.m-sec').forEach(e=>e.hidden=!sp);document.querySelectorAll('.m-bt').forEach(e=>e.hidden=!sp||txn!=='bt');document.querySelectorAll('.m-od').forEach(e=>e.hidden=ptyp!=='od');
   const ct=$('coType').value;document.querySelectorAll('.m-co').forEach(e=>e.hidden=ct==='none');document.querySelectorAll('.m-cosal').forEach(e=>e.hidden=ct!=='sal');document.querySelectorAll('.m-cobus').forEach(e=>e.hidden=ct!=='bus');
   const pt=$('ptype');[...pt.options].forEach(o=>o.hidden=prod==='hl'&&o.value!=='res');if(prod==='hl')pt.value='res';}
 function setLtvDefault(){$('ltvp').value=prod==='hl'?'':LTVT[$('ptype').value];$('ltvp').placeholder=prod==='hl'?'RBI: 90% / 80% / 75%':''}
-const syncProd=()=>{$('prod').value=prod==='pl'?'pl-sal':prod==='bl'?'bl-bus':prod+'-'+(mode==='sal'?'sal':'bus')};
+const syncProd=()=>{$('prod').value=prod==='pl'?'pl-sal':prod==='bl'?'bl-bus':prod==='prof'?'prof-bus':prod+'-'+(mode==='sal'?'sal':'bus')};
 $('txn').value=txn;try{$('ptype').value=store.get('ac_ptype','res')}catch(e){}
 $('prod').onchange=()=>{const [pp,mm]=$('prod').value.split('-');prod=pp;store.set('ac_prod',prod);if(mm!==mode)setTimeout(()=>setMode(mm));$('roi').value=PDEF[prod].roi;$('ten').value=PDEF[prod].ten;applyVis();setLtvDefault();$('roi').dispatchEvent(new Event('input'))};
 $('coType').onchange=()=>{store.set('ac_co',$('coType').value);$('coStL').textContent=$('coType').value==='sal'?'Co-applicant salary account statement':'Co-applicant bank statement (banking / ABB)';applyVis();calc()};try{$('coType').value=store.get('ac_co','none')}catch(e){}
@@ -491,7 +497,7 @@ function ltvCap(){const V=num('pval');if(!V)return {cap:Infinity,txt:'Property v
   const lp=num('ltvp');if(prod==='hl'&&!lp){const c=Math.max(Math.min(0.9*V,3000000),Math.min(0.8*V,7500000),0.75*V);return {cap:c,txt:'RBI LTV: '+(c/V*100).toFixed(0)+'% of '+lakh(V)}}
   const p=lp||LTVT[$('ptype').value];return {cap:V*p/100,txt:p+'% of '+lakh(V)};}
 let mode=store.get('ac_mode','sal');if(mode!=='sal')mode='bus';
-const setMode=m=>{mode=m;store.set('ac_mode',m);$('ctype').value=m;$(m==='sal'?'slotSal':'slotBus').appendChild($('stmtBlock'));$('stmtTitle').textContent=m==='sal'?'Salary account statement':'Bank statement (current / main account)';if(typeof renderAbb==='function'&&window._stReady)renderAbb();if(m==='sal'&&prod==='bl'){prod='pl';store.set('ac_prod',prod)}if(m!=='sal'&&prod==='pl'){prod='bl';store.set('ac_prod',prod)}syncProd();
+const setMode=m=>{mode=m;store.set('ac_mode',m);$('ctype').value=m;$(m==='sal'?'slotSal':'slotBus').appendChild($('stmtBlock'));$('stmtTitle').textContent=m==='sal'?'Salary account statement':'Bank statement (current / main account)';if(typeof renderAbb==='function'&&window._stReady)renderAbb();if(m==='sal'&&(prod==='bl'||prod==='prof')){prod='pl';store.set('ac_prod',prod)}if(m!=='sal'&&prod==='pl'){prod='bl';store.set('ac_prod',prod)}syncProd();
   document.querySelectorAll('.m-sal').forEach(e=>e.hidden=m!=='sal');document.querySelectorAll('.m-bus,.m-bank').forEach(e=>e.hidden=m==='sal');
   $('ctypeHint').textContent=m==='sal'?'On FOIR from salary slip / bank statement.':'Add whichever of ITR, GST and banking documents you have; the tool shows which program gives the highest loan.';calc()};
 $('ctype').onchange=()=>setMode($('ctype').value);
@@ -502,26 +508,34 @@ const pmt=(p,roi,n)=>{const r=roi/1200;return r?p*r/(1-Math.pow(1+r,-n)):p/n};
 const fit=(emi,cap,roi,n)=>{emi=Math.max(0,emi);let amt=pv(emi,roi,n);if(amt>cap){amt=cap;emi=pmt(amt,roi,n)}amt=Math.floor(amt/1000)*1000;return {amt,emi:amt>0?emi:0}};
 let last=null;
 function calc(){
-  const obl=num('obl'),roi=num('roi'),cib=num('cib'),bnc=num('bnc'),age=num('age'),sec=prod==='hl'||prod==='lap';
+  const oblIn=num('obl'),stEmi=(()=>{try{return emiRes&&emiRes.total>0&&!loans.length?Math.round(emiRes.total):0}catch(e){return 0}})(),obl=oblIn||stEmi,oblAuto=!oblIn&&stEmi>0,roi=num('roi'),cib=num('cib'),bnc=num('bnc'),age=num('age'),sec=prod==='hl'||prod==='lap';
   const ct=$('coType').value,coCap=ct==='sal'?Math.max(0,num('coSal')*num('foir')/100-num('coObl')):ct==='bus'?Math.max(0,Math.max(num('coItr')/12*num('dscr'),num('coAbb')/(num('abbx')||1.5))-num('coObl')):0;
   let n=Math.max(1,num('ten')),rows=[],amt=0,emi=0,label,progs=[],nCut='';
   if(sec&&age){const ret=mode==='sal'?60:65,mx=Math.max(12,(ret-age)*12);if(n>mx){nCut='Tenure reduced from '+n+' to '+mx+' months (up to age '+ret+').';n=mx}}
   if(mode==='sal'){const s0=num('sal'),f=num('foir'),sb=(typeof salAvg==='function'&&abbRes)?Math.round(salAvg()):0,s=sb&&s0?Math.min(s0,sb):(s0||sb);
     const plCap=prod==='pl'?Math.min(30*s,5000000):Infinity;
     ({amt,emi}=fit(s*f/100-obl+coCap,plCap,roi,n));label='Salaried · FOIR '+f+'%';
-    rows=[['Net salary (monthly)',inr(s)+(sb&&s0&&sb!==s0?' — slip '+inr(s0)+' / bank '+inr(sb)+', lower one used':'')],['Allowed total EMI ('+f+'%)',inr(s*f/100)],['Less existing EMIs',inr(obl)]];
+    rows=[['Net salary (monthly)',inr(s)+(sb&&s0&&sb!==s0?' — slip '+inr(s0)+' / bank '+inr(sb)+', lower one used':'')],['Allowed total EMI ('+f+'%)',inr(s*f/100)],['Less existing EMIs'+(oblAuto?' (from bank statement)':''),inr(obl)]];
     if(prod==='pl'&&isFinite(plCap))rows.push(['PL max limit (30× salary, max ₹50 L)',inr(plCap)]);if(coCap)rows.push(['EMI capacity from co-applicant','+'+inr(coCap)]);$('rprog').innerHTML='';}
   else{
     const np=num('np'),dep=num('dep'),it=num('intr'),rm=num('rem'),k=num('dscr'),cash=(np+dep+it+rm)/12;
-    const g=num('gstT'),gp=num('gstp'),abb=num('abb'),x=num('abbx')||1,t=num('turn'),tp=num('turnp');
+    const g=num('gstT'),gp=num('gstp'),abb=num('abb'),abb3=num('abb3'),x=num('abbx')||1,t=num('turn'),tp=num('turnp');
     if(cash>0){const r=fit(cash*k-obl+coCap,Infinity,roi,n);progs.push({k:'itr',name:'ITR program',...r,why:`Cash income ${inr(cash)}/mo × ${k} − EMIs ${inr(obl)}`})}else progs.push({k:'itr',name:'ITR program',na:'ITR not uploaded'});
-    if(g>0){const r=sec?fit(g/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,g*gp/100,roi,n);progs.push({k:'gst',name:'GST program',...r,why:(sec?`GST turnover ${lakh(g)} at a 10% margin × ${k}`:`GST turnover ${lakh(g)} × ${gp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'gst',name:'GST program',na:'GSTR-3B not uploaded'});
-    if(abb>0){const r=fit(abb/x-obl+coCap,t>0?t*tp/100:Infinity,roi,n);progs.push({k:'bank',name:'Banking program',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs`+(t>0?`, cap ${tp}% of ${lakh(t)} credits`:'')})}else progs.push({k:'bank',name:'Banking program',na:'ABB not entered'});
+    if(g>0){const r=sec?fit(g/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,g*gp/100,roi,n);progs.push({k:'gst',name:'GST turnover',...r,why:(sec?`GST turnover ${lakh(g)} at a 10% margin × ${k}`:`GST turnover ${lakh(g)} × ${gp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'gst',name:'GST turnover',na:'GSTR-3B not uploaded'});
+    if(abb>0){const r=fit(abb/x-obl+coCap,Infinity,roi,n);progs.push({k:'abb6',name:'Banking – ABB 6 months',...r,why:`ABB ${inr(abb)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb6',name:'Banking – ABB 6 months',na:'Bank statement not uploaded / ABB not entered'});
+    if(abb3>0){const r=fit(abb3/x-obl+coCap,Infinity,roi,n);progs.push({k:'abb3',name:'Banking – ABB 3 months',...r,why:`ABB ${inr(abb3)} ÷ ${x} − EMIs ${inr(obl)}`})}else progs.push({k:'abb3',name:'Banking – ABB 3 months',na:'Bank statement not uploaded / ABB not entered'});
+    if(t>0){const r=sec?fit(t/12*0.10*k-obl+coCap,Infinity,roi,n):fit(Infinity,t*tp/100,roi,n);progs.push({k:'turn',name:'Bank credit turnover',...r,why:(sec?`Credits ${lakh(t)}/yr at a 10% margin × ${k}`:`Credits ${lakh(t)}/yr × ${tp}%`)+(abb&&r.emi>abb?' · EMI higher than ABB, weak bank balance':'')})}else progs.push({k:'turn',name:'Bank credit turnover',na:'Bank statement not uploaded'});
+    if(prod==='prof'){const pt=$('proType').value,yrs=num('proYrs'),mn=num('proMin'),mx=num('proMax');
+      if(!pt)progs.push({k:'deg',name:'Degree program',na:'Select the profession / degree'});
+      else if(yrs<mn)progs.push({k:'deg',name:'Degree program',na:`Practice ${yrs||0} yrs; lender needs ${mn}+ yrs`});
+      else if(mx>0){const r=fit(Infinity,mx,roi,n);progs.push({k:'deg',name:'Degree program',...r,why:`${$('proType').selectedOptions[0].text}, ${yrs} yrs practice · lender cap ${lakh(mx)}`+(abb&&r.emi>abb/x?' · EMI higher than ABB ÷ '+x+', banking weak':'')})}
+      else progs.push({k:'deg',name:'Degree program',na:'Enter the lender cap'})}
     const ok=progs.filter(p=>!p.na&&p.amt>0).sort((a,b)=>b.amt-a.amt);const best=ok[0];
     if(best){amt=best.amt;emi=best.emi;label='Best fit: '+best.name}else label='Business · no program fits';
     $('rprog').innerHTML=progs.map(p=>`<div class="${best&&p.k===best.k?'best':''}"><strong>${esc(p.name)}${best&&p.k===best.k?'<i>Best fit</i>':''}</strong><b>${p.na?'—':p.amt>0?esc(inr(p.amt)):'Not eligible'}</b><span>${esc(p.na||(p.amt>0?'EMI '+inr(p.emi)+' · '+p.why:p.why))}</span></div>`).join('');
     if(ok.length>1)rows.push(['Doosra option',ok[1].name+' · '+lakh(ok[1].amt)]);
     if(coCap)rows.push(['EMI capacity from co-applicant (added in ITR/banking)','+'+inr(coCap)]);
+    if(oblAuto)rows.push(['Existing EMIs (from bank statement)',inr(obl)]);
     if(g>0&&cash>0)rows.push(['ITR profit ÷ GST turnover',(np/g*100).toFixed(1)+'%']);
   }
   let ltvTxt='',bt=null;
@@ -553,6 +567,8 @@ function calc(){
   else if(cib>=650)c.push(['warn','CIBIL '+cib+': mostly NBFCs only, expect higher rate.']);
   else c.push(['bad','CIBIL '+cib+': most lenders will decline. Check report for overdues first.']);
   loanChecks(c);
+  if(oblAuto)c.push(['warn','Running EMIs found in the bank statement ('+inr(obl)+'/month) are counted as obligation. Enter loans from CIBIL to correct it.']);
+  if(prod==='prof'){const pt=$('proType').value,yrs=num('proYrs');if(!pt)c.push(['warn','Select the profession / degree for the Doctor / CA loan.']);else{if(yrs<num('proMin'))c.push(['bad','Practice '+(yrs||0)+' yrs after qualification: lender needs '+num('proMin')+'+ yrs. Most lenders ask 2–4 years.']);else c.push(['ok','Practice '+yrs+' yrs after qualification: meets the '+num('proMin')+'-year rule.']);c.push(['warn',pt==='ca'?'Keep the Certificate of Practice (COP) ready.':pt==='oth'?'Check the lender takes this profession; keep the registration certificate ready.':'Degree must be registered with the medical / dental council; keep the registration certificate ready.'])}}
   if(nCut)c.push(['warn',nCut]);
   if(sec&&!num('pval'))c.push(['warn','Enter property value — HL/LAP is capped by LTV.']);
   if(sec&&prod==='lap'&&$('ptype').value==='plot')c.push(['warn','Few lenders give LAP on vacant plots (mostly NBFCs, lower LTV).']);
@@ -580,14 +596,14 @@ function calc(){
   if(mode==='sal'&&num('sal')<25000)c.push(['warn','Salary below ₹25,000: few lenders for PL.']);
   if(mode==='sal'&&num('sal')>1000000)c.push(['bad','Net salary '+inr(num('sal'))+' entered per month — this must be MONTHLY salary, not yearly. Please check.']);
   $('rchk').innerHTML=c.map(x=>`<div class="${x[0]}">${esc(x[1])}</div>`).join('');
-  last={amt,emi,n,roi,cib,bnc,label,prod,txn,ltvTxt,bt,od,coCap};
+  last={amt,emi,n,roi,cib,bnc,label,prod,txn,ltvTxt,bt,od,coCap,obl,oblAuto,progs:progs.map(p=>({k:p.k,name:p.name,amt:p.na?0:p.amt,na:p.na||''}))};
   if(window._cfReady)cfAuto();
   last.lenders=lenderFit({cib,bnc,obl,roi,n,amt,bt});
   $('mbar').innerHTML=`<span>${esc(label)}</span><b style="white-space:nowrap">${amt>0?esc(lakh(amt)):'—'} ↓</b>`;
 }
 $('copyElig').onclick=()=>{if(!last)return;const pr=[...document.querySelectorAll('#rprog strong')].map((e,i)=>e.firstChild.textContent+': '+document.querySelectorAll('#rprog b')[i].textContent).join('\n');const t=`Eligibility (${last.label})${pr?'\n'+pr:''}\nLoan: ${inr(last.amt)}\nEMI: ${inr(last.emi)} × ${last.n} months @ ${last.roi}%\nCIBIL: ${last.cib||'-'} | Inward bounces (6m): ${last.bnc}\n— Atharva Finvisor`;navigator.clipboard.writeText(t).then(()=>$('eMsg').textContent='Copied. Paste in WhatsApp.',()=>$('eMsg').textContent='Copy blocked; select text manually.')};
 $('mbar').onclick=()=>$('slab').scrollIntoView({behavior:'smooth',block:'start'});
-$('toCase').onclick=()=>{if(window.APP&&window.parent&&window.parent.appNewCase){const r=buildReport();const txt=r.sheets[0].rows.filter(x=>x.length&&x.some(v=>v!==''&&v!=null)).map(x=>x.filter(v=>v!==''&&v!=null).join(': ')).join('\n');window.parent.appNewCase({name:$('custName').value.trim(),prod:({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod]+(ptyp==='od'?'':''),amt:last?.amt||'',cib:last?.cib||'',report:txt});return}resetCase();pendingReport=buildReport();$('cName').value=$('custName').value.trim();$('cAmt').value=last?.amt||'';$('cCib').value=last?.cib||'';$('cProd').value=ptyp==='od'?'Flexi OD / DOD':({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod];show('cases');$('cName').focus()};
+$('toCase').onclick=()=>{if(window.APP&&window.parent&&window.parent.appNewCase){const r=buildReport();const txt=r.sheets[0].rows.filter(x=>x.length&&x.some(v=>v!==''&&v!=null)).map(x=>x.filter(v=>v!==''&&v!=null).join(': ')).join('\n');window.parent.appNewCase({name:$('custName').value.trim(),prod:({pl:'PL',bl:'BL',prof:'Doctor / CA loan',hl:'HL',lap:'LAP'})[prod]+(ptyp==='od'?'':''),amt:last?.amt||'',cib:last?.cib||'',report:txt});return}resetCase();pendingReport=buildReport();$('cName').value=$('custName').value.trim();$('cAmt').value=last?.amt||'';$('cCib').value=last?.cib||'';$('cProd').value=ptyp==='od'?'Flexi OD / DOD':({pl:'PL',bl:'BL',prof:'Doctor / CA loan',hl:'HL',lap:'LAP'})[prod];show('cases');$('cName').focus()};
 applyVis();if($('ltvp').value===''&&prod!=='hl')setLtvDefault();else $('ltvp').placeholder=prod==='hl'?'RBI: 90% / 80% / 75%':'';renderLoans();setMode(mode);
 
 /* sabhi products ek saath */
@@ -595,7 +611,7 @@ let allRes=null;
 function runAll(){
   calc();
   const keep={prod,txn,ptyp,roi:$('roi').value,ten:$('ten').value,ltvp:$('ltvp').value,ptype:$('ptype').value,last};
-  const list=mode==='sal'?['pl','hl','lap']:['bl','hl','lap'],nm={pl:'PL – Salaried',bl:'BL – Business',hl:'Home loan (HL)',lap:'LAP'},out=[];
+  const list=mode==='sal'?['pl','hl','lap']:['bl',...(keep.prod==='prof'||$('proType').value?['prof']:[]),'hl','lap'],nm={pl:'PL – Salaried',bl:'BL – Business',prof:'Doctor / CA loan',hl:'Home loan (HL)',lap:'LAP'},out=[];
   const pv=num('pval');
   for(const p of list){
     prod=p;txn='fresh';ptyp='tl';
@@ -603,7 +619,7 @@ function runAll(){
     else{$('roi').value=PDEF[p].roi;$('ten').value=PDEF[p].ten;if(p==='hl'){$('ptype').value='res';$('ltvp').value=''}else if(p==='lap'){$('ptype').value=keep.prod==='lap'?keep.ptype:(keep.ptype||'res');$('ltvp').value=keep.prod==='lap'?keep.ltvp:LTVT[$('ptype').value]}}
     calc();const L=last||{};
     const note=(p==='hl'||p==='lap')&&!pv?'Enter property value':(L.amt>0?'':'Not eligible');
-    out.push({p,name:nm[p],amt:(p==='hl'||p==='lap')&&!pv?0:L.amt||0,emi:L.emi||0,n:L.n,roi:L.roi,lenders:(L.lenders||[]),label:L.label||'',note});
+    out.push({p,name:nm[p],amt:(p==='hl'||p==='lap')&&!pv?0:L.amt||0,emi:L.emi||0,n:L.n,roi:L.roi,lenders:(L.lenders||[]),label:L.label||'',note,progs:L.progs||[]});
   }
   prod=keep.prod;txn=keep.txn;ptyp=keep.ptyp;$('roi').value=keep.roi;$('ten').value=keep.ten;$('ltvp').value=keep.ltvp;$('ptype').value=keep.ptype;applyVis();calc();
   allRes={at:today(),rows:out};renderAll();draftSave();
@@ -614,13 +630,13 @@ function renderAll(){
   const r=allRes.rows,best=r.filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt)[0];
   const odNote=mode==='sal'?'PL':'BL';
   const bn=num('bnc'),cb=num('cib'),lb=loans.flatMap(l=>(l.bm||[]).filter(k=>last12M.slice(-6).includes(k))).length;
-  box.innerHTML=`<h3 style="font-size:18px;margin:0 0 8px">Eligibility for all products</h3><div class="chk" style="margin-bottom:8px"><div class="${bn===0?'ok':bn<=2?'warn':'bad'}">Bank statement inward bounces (6 months): <b>${bn}</b></div><div class="${lb===0?'ok':'warn'}">Loan EMI bounces (CIBIL, 6 months): <b>${lb}</b></div>${abbRes?`<div class="ok">ABB — 3 months: <b>${esc(inr(Math.round(abbRes.months.slice(-3).reduce((a,m)=>a+m.abb,0)/Math.max(1,abbRes.months.slice(-3).length))))}</b> · 6 months: <b>${esc(inr(Math.round(abbRes.abb)))}</b></div>`:''}${emiRes&&emiRes.loans.length?`<div class="${emiRes.bncMonths.length?'bad':'ok'}">Statement EMIs: <b>${emiRes.loans.length} loan · ${esc(inr(Math.round(emiRes.total)))}/month</b>${emiRes.bncMonths.length?' · bounce months: '+esc(emiRes.bncMonths.map(k=>mLabel(k)).join(', ')):''}</div>`:''}<div class="ok">Existing EMI (obligation): <b>${esc(inr(num('obl')))}</b></div>${cb?`<div class="${cb>=750?'ok':cb>=700?'warn':'bad'}">CIBIL: <b>${cb}</b></div>`:''}</div><div class="scroll"><table><thead><tr><th>Product</th><th style="text-align:right">Eligible loan</th><th style="text-align:right">EMI</th><th>Tenure · ROI</th><th></th></tr></thead><tbody>${
-    r.map(x=>`<tr class="${best&&x.p===best.p?'top':''}"><td>${esc(x.name)}${best&&x.p===best.p?' ⭐':''}<br><span class="note">${esc(x.amt>0?x.label.replace(/^.*?· /,''):x.note)}</span>${x.amt>0&&x.lenders.length?`<br><span class="note">Fit: ${esc(x.lenders.slice(0,3).map(l=>String(l).split(' · ')[0]).join(', ')+(x.lenders.length>3?' +'+(x.lenders.length-3):''))}</span>`:''}${x.amt>0&&REFR[x.p]?`<br><span class="note" style="color:#1d5fa8">Referral payout ${REFR[x.p]}%: <b>${esc(inr(Math.round(x.amt*REFR[x.p]/100)))}</b></span>`:''}</td><td class="n">${x.amt>0?esc(lakh(x.amt)):'—'}</td><td class="n">${x.amt>0?esc(inr(Math.round(x.emi))):'—'}</td><td>${x.amt>0?esc(x.n+' m · '+x.roi+'%'):'—'}</td><td><button type="button" class="ghost" data-pick="${x.p}">View</button></td></tr>`).join('')
+  box.innerHTML=`<h3 style="font-size:18px;margin:0 0 8px">Eligibility for all products</h3><div class="chk" style="margin-bottom:8px"><div class="${bn===0?'ok':bn<=2?'warn':'bad'}">Bank statement inward bounces (6 months): <b>${bn}</b></div><div class="${lb===0?'ok':'warn'}">Loan EMI bounces (CIBIL, 6 months): <b>${lb}</b></div>${mode==='sal'?(abbRes?`<div class="ok">ABB — 3 months: <b>${esc(inr(Math.round(abb3Of(abbRes))))}</b> · 6 months: <b>${esc(inr(Math.round(abbRes.abb)))}</b></div>`:''):(num('abb')||num('abb3')||num('turn')?`<div class="ok">ABB — 3 months: <b>${num('abb3')?esc(inr(num('abb3'))):'—'}</b> · 6 months: <b>${num('abb')?esc(inr(num('abb'))):'—'}</b> · Credit turnover (12 months): <b>${num('turn')?esc(lakh(num('turn'))):'—'}</b>${num('gstT')?` · GST turnover: <b>${esc(lakh(num('gstT')))}</b>`:''}</div>`:`<div class="warn">ABB / turnover: bank statement not uploaded or balances not read. Upload the statement or type ABB (3 and 6 months) and credit turnover in the Banking program.</div>`)}${emiRes&&emiRes.loans.length?`<div class="${emiRes.bncMonths.length?'bad':'ok'}">Statement EMIs: <b>${emiRes.loans.length} loan · ${esc(inr(Math.round(emiRes.total)))}/month</b>${emiRes.bncMonths.length?' · bounce months: '+esc(emiRes.bncMonths.map(k=>mLabel(k)).join(', ')):''}</div>`:''}<div class="ok">Existing EMI (obligation): <b>${esc(inr(last&&last.obl!=null?last.obl:num('obl')))}</b>${last&&last.oblAuto?' (from bank statement)':''}</div>${cb?`<div class="${cb>=750?'ok':cb>=700?'warn':'bad'}">CIBIL: <b>${cb}</b></div>`:''}</div><div class="scroll"><table><thead><tr><th>Product</th><th style="text-align:right">Eligible loan</th><th style="text-align:right">EMI</th><th>Tenure · ROI</th><th></th></tr></thead><tbody>${
+    r.map(x=>`<tr class="${best&&x.p===best.p?'top':''}"><td>${esc(x.name)}${best&&x.p===best.p?' ⭐':''}<br><span class="note">${esc(x.amt>0?x.label.replace(/^.*?· /,''):x.note)}</span>${mode!=='sal'&&x.progs&&x.progs.length?`<br><span class="note" style="display:inline-block;margin-top:2px">${x.progs.map(q=>`${esc(q.name.replace('Banking – ',''))}: <b>${q.na?'—':q.amt>0?esc(lakh(q.amt)):'0'}</b>`).join(' · ')}</span>`:''}${x.amt>0&&x.lenders.length?`<br><span class="note">Fit: ${esc(x.lenders.slice(0,3).map(l=>String(l).split(' · ')[0]).join(', ')+(x.lenders.length>3?' +'+(x.lenders.length-3):''))}</span>`:''}${x.amt>0&&REFR[x.p]?`<br><span class="note" style="color:#1d5fa8">Referral payout ${REFR[x.p]}%: <b>${esc(inr(Math.round(x.amt*REFR[x.p]/100)))}</b></span>`:''}</td><td class="n">${x.amt>0?esc(lakh(x.amt)):'—'}</td><td class="n">${x.amt>0?esc(inr(Math.round(x.emi))):'—'}</td><td>${x.amt>0?esc(x.n+' m · '+x.roi+'%'):'—'}</td><td><button type="button" class="ghost" data-pick="${x.p}">View</button></td></tr>`).join('')
   }</tbody></table></div><p class="note">Flexi OD / DOD: ${odNote}, HL and LAP: the limit equals the term-loan amount above (choose OD/DOD as product type to see interest). Each product uses its default ROI and tenure; your selected product uses your ROI/tenure. If any document or figure changes, tap the button again.</p>`;
   box.hidden=false}
 $('allChk2').onclick=()=>$('allChk').click();
 $('allChk').onclick=()=>{try{runAll();$('allOut').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){$('eMsg').textContent='Check failed: '+(e&&e.message||e)}};
-$('allOut').addEventListener('click',e=>{const p=e.target.dataset.pick;if(!p)return;const v=p==='pl'?'pl-sal':p==='bl'?'bl-bus':p+'-'+mode;$('prod').value=v;$('prod').onchange();setTimeout(()=>$('slab').scrollIntoView({behavior:'smooth',block:'start'}),300)});
+$('allOut').addEventListener('click',e=>{const p=e.target.dataset.pick;if(!p)return;const v=p==='pl'?'pl-sal':p==='bl'?'bl-bus':p==='prof'?'prof-bus':p+'-'+mode;$('prod').value=v;$('prod').onchange();setTimeout(()=>$('slab').scrollIntoView({behavior:'smooth',block:'start'}),300)});
 
 /* statement */
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -679,6 +695,7 @@ function parseBalances(lines){
   return {months:use,abb,turn,min:Math.min(...tx.map(t=>t.bal)),n:tx.length,salCr};
 }
 var abbRes=null;
+function abb3Of(r){const m3=(r&&r.months||[]).slice(-3);return m3.length?m3.reduce((a,m)=>a+m.abb,0)/m3.length:0}
 function renderAbb(){
   const r=abbRes;$('abbBox').hidden=!r;$('salBox').hidden=!r||mode!=='sal';if(!r)return;
   const sc=r.salCr||[];$('scRows').innerHTML=sc.length?sc.map(x=>`<tr><td>${esc(mLabel(x.k))}</td><td class="n">${esc(inr(x.v))}</td></tr>`).join(''):'<tr><td colspan="2">No credit marked "SALARY" in the statement.</td></tr>';$('scNote').textContent=sc.length?'Average (last 3): '+inr(salAvg()):'';
@@ -730,7 +747,7 @@ function renderEmi(){
 }
 
 function applyStmt(){$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;
-  if(abbRes){$('abb').value=Math.round(abbRes.abb);$('turn').value=Math.round(abbRes.turn);if(mode==='sal'&&!(slips||[]).length&&salAvg())$('sal').value=Math.round(salAvg())}
+  if(abbRes){$('abb').value=Math.round(abbRes.abb);$('abb3').value=Math.round(abb3Of(abbRes));$('turn').value=Math.round(abbRes.turn);if(mode==='sal'&&!(slips||[]).length&&salAvg())$('sal').value=Math.round(salAvg())}
   $('bnc').dispatchEvent(new Event('input'))}
 window._stReady=true;
 $('flt').onchange=renderS;
@@ -803,7 +820,7 @@ $('stSlots').addEventListener('change',e=>{const t=e.target.dataset.stt,l=e.targ
 $('stSlots').addEventListener('click',e=>{const r=e.target.dataset.strm;if(r==null)return;stm[+r]=null;stRender();stCombine()});
 $('stMore').onclick=()=>{stShown=Math.min(ST_MAX,stShown+1);stRender()};
 stRender();
-$('useAbb').onclick=()=>{if(!abbRes)return;$('abb').value=Math.round(abbRes.abb);$('turn').value=Math.round(abbRes.turn);$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;['abb','turn','bnc'].forEach(id=>$(id).dispatchEvent(new Event('input')));if(mode==='sal')setMode('bus');show('elig');$('abb').scrollIntoView({block:'center'})};
+$('useAbb').onclick=()=>{if(!abbRes)return;$('abb').value=Math.round(abbRes.abb);$('abb3').value=Math.round(abb3Of(abbRes));$('turn').value=Math.round(abbRes.turn);$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;['abb','abb3','turn','bnc'].forEach(id=>$(id).dispatchEvent(new Event('input')));if(mode==='sal')setMode('bus');show('elig');$('abb').scrollIntoView({block:'center'})};
 $('useB').onclick=()=>{$('bnc').value=sLines.filter(x=>x.on&&x.t==='in').length;$('bnc').dispatchEvent(new Event('input'));show('elig')};
 
 /* ITR auto-fill */
@@ -978,7 +995,7 @@ let pendingReport=null,dl=null;
 const visLabel=i=>{const l=document.querySelector(`label[for="${i.id}"]`);return l?l.textContent:i.id};
 function buildReport(){
   const name=$('custName').value.trim()||'Customer',L=last||{},sh=[];
-  const sum=[['Atharva Finvisor — Eligibility Report'],[],['Customer',name],['Date',today()],['Customer type',mode==='sal'?'Salaried':'Self-employed / Business'],['Co-applicant',$('coType').value==='none'?'—':($('coName').value||'')+' ('+($('coType').value==='sal'?'salaried':'business')+')'],['Product',({pl:'PL',bl:'BL',hl:'Home loan',lap:'LAP'})[prod]+(ptyp==='od'?' · OD / DOD':' · TL')+(prod==='hl'||prod==='lap'?(txn==='bt'?' · BT':' · Fresh'):'')],['Result',L.label||''],['Eligible loan (₹)',Math.round(L.amt||0)],['EMI (₹)',Math.round(L.emi||0)],['Tenure (months)',L.n||''],['ROI (% p.a.)',L.roi||''],['CIBIL score',L.cib||''],['Inward bounces (6 months)',L.bnc??''],[]];
+  const sum=[['Atharva Finvisor — Eligibility Report'],[],['Customer',name],['Date',today()],['Customer type',mode==='sal'?'Salaried':'Self-employed / Business'],['Co-applicant',$('coType').value==='none'?'—':($('coName').value||'')+' ('+($('coType').value==='sal'?'salaried':'business')+')'],['Product',({pl:'PL',bl:'BL',prof:'Doctor / CA loan',hl:'Home loan',lap:'LAP'})[prod]+(ptyp==='od'?' · OD / DOD':' · TL')+(prod==='hl'||prod==='lap'?(txn==='bt'?' · BT':' · Fresh'):'')],['Result',L.label||''],['Eligible loan (₹)',Math.round(L.amt||0)],['EMI (₹)',Math.round(L.emi||0)],['Tenure (months)',L.n||''],['ROI (% p.a.)',L.roi||''],['CIBIL score',L.cib||''],['Inward bounces (6 months)',L.bnc??''],[]];
   const pr=[...document.querySelectorAll('#rprog > div')];
   if(mode!=='sal'&&pr.length){sum.push(['Program','Eligible loan','Detail']);pr.forEach(d=>sum.push([d.querySelector('strong').firstChild.textContent+(d.classList.contains('best')?' (Best fit)':''),d.querySelector('b').textContent,d.querySelector('span').textContent]));sum.push([])}
   {const rr=[...document.querySelectorAll('#rrows > div')];if(rr.length){sum.push(['Calculation']);rr.forEach(d=>sum.push([d.children[0].textContent,d.children[1].textContent]));sum.push([])}}
@@ -1021,20 +1038,20 @@ $('xlBtn').onclick=()=>saveXlsx(buildReport(),$('eMsg'));
 
 
 /* customer files */
-const KEEP=['foir','dscr','gstp','abbx','turnp','roi','ten','ltvp','odUse','odIo'];
+const KEEP=['foir','dscr','gstp','abbx','turnp','proMin','proMax','roi','ten','ltvp','odUse','odIo'];
 let cfiles=store.get('ac_files',[]),curId=store.get('ac_cur',null),cfTimer=null;
-function snap(){return {name:$('custName').value.trim(),mode,prod,txn,ptype:$('ptype').value,co:$('coType').value,basis:$('itrBasis').value,
+function snap(){return {name:$('custName').value.trim(),mode,prod,txn,pro:$('proType').value,ptype:$('ptype').value,co:$('coType').value,basis:$('itrBasis').value,
   ptyp,all:allRes,f:Object.fromEntries(fields.map(i=>[i.id,i.value])),loans,slips,coDocs,itr:itrSlots,gst:gstRows,gstGap,sl:sLines,abb:abbRes,stn:stm.map(x=>x&&x.name),sta:stm.map(x=>x&&{bank:x.bank||'',acno:x.acno||'',ifsc:x.ifsc||'',atype:x.atype||'',odLim:x.odLim||0,odRoi:x.odRoi||0})}}
 function cfRender(){const l=[...cfiles].sort((a,b)=>b.t-a.t);
   $('cfList').innerHTML='<option value="">'+(l.length?'— Saved customers ('+l.length+') —':'No saved customers yet')+'</option>'+l.map(c=>`<option value="${c.id}" ${c.id===curId?'selected':''}>${esc(c.name)} · ${esc(c.prodL||'')} · ${esc(new Date(c.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'}))}</option>`).join('');}
 function cfSave(quiet){const d=snap();if(!d.name){if(!quiet){$('cfMsg').textContent='Enter the customer name first.';$('custName').focus()}return}
-  const prodL=({pl:'PL',bl:'BL',hl:'HL',lap:'LAP'})[prod]+(ptyp==='od'?' OD':'')+(last&&last.amt?' '+lakh(last.amt):'');
+  const prodL=({pl:'PL',bl:'BL',prof:'Doctor / CA loan',hl:'HL',lap:'LAP'})[prod]+(ptyp==='od'?' OD':'')+(last&&last.amt?' '+lakh(last.amt):'');
   let c=cfiles.find(x=>x.id===curId);if(!c){c={id:Date.now()};cfiles.push(c);curId=c.id;store.set('ac_cur',curId)}
   Object.assign(c,{name:d.name,t:Date.now(),prodL,d,sum:last?{label:last.label,amt:last.amt,emi:last.emi,cib:last.cib,bnc:last.bnc,n:last.n,roi:last.roi,lenders:last.lenders||[]}:null});
   try{localStorage.setItem('ac_files',JSON.stringify(cfiles));$('cfMsg').textContent=(quiet?'Auto-saved ':'Saved ')+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+' · '+d.name}catch(e){$('cfMsg').textContent='Not saved: phone storage is full. Delete old customers.'}
   cfRender()}
 function cfApply(d){
-  $('custName').value=d.name||'';ptyp=d.ptyp||(d.prod==='od'?'od':'tl');prod=normP(d.prod,d.mode);$('ptyp').value=ptyp;store.set('ac_ptyp',ptyp);txn=d.txn||'fresh';$('txn').value=txn;$('ptype').value=d.ptype||'res';$('coType').value=d.co||'none';$('itrBasis').value=d.basis||'avg2';
+  $('custName').value=d.name||'';$('proType').value=d.pro||'';ptyp=d.ptyp||(d.prod==='od'?'od':'tl');prod=normP(d.prod,d.mode);$('ptyp').value=ptyp;store.set('ac_ptyp',ptyp);txn=d.txn||'fresh';$('txn').value=txn;$('ptype').value=d.ptype||'res';$('coType').value=d.co||'none';$('itrBasis').value=d.basis||'avg2';
   store.set('ac_prod',prod);store.set('ac_txn',txn);store.set('ac_ptype',$('ptype').value);store.set('ac_co',$('coType').value);
   loans=d.loans||[];store.set('ac_loans',loans);renderLoans();
   [0,1,2].forEach(i=>{itrSlots[i]=(d.itr||[])[i]||null;$('itrF'+i).value='';slotStatus(i)});applyItr();
@@ -1060,6 +1077,7 @@ $('cfDel').onclick=e=>{if(!curId){$('cfMsg').textContent='Open a customer from t
 let draftT=null;function draftSave(){clearTimeout(draftT);draftT=setTimeout(()=>{try{localStorage.setItem('ac_draft',JSON.stringify(snap()))}catch(e){try{const d=snap();d.sl=(d.sl||[]).filter(x=>x.t==='in'||x.t==='out');localStorage.setItem('ac_draft',JSON.stringify(d))}catch(e2){}}},800)}
 function cfAuto(){draftSave();if(!curId)return;clearTimeout(cfTimer);cfTimer=setTimeout(()=>cfSave(true),1500)}
 $('custName').addEventListener('input',cfAuto);
+$('proType').addEventListener('change',()=>{calc();draftSave()});
 {const c=cfiles.find(x=>x.id===curId),dr=store.get('ac_draft',null);if(dr&&(!c||(dr.name||'')===(c.name||'')))cfApply(dr);else if(c)cfApply(c.d);else curId=null}
 cfRender();window._cfReady=true;
 window.addEventListener('pagehide',()=>{try{localStorage.setItem('ac_draft',JSON.stringify(snap()))}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{localStorage.setItem('ac_draft',JSON.stringify(snap()))}catch(e){}});
