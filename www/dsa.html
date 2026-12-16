@@ -111,7 +111,7 @@ let F=null,db=null;
 const ready=(async()=>{const [a,fs]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-firestore.js')]);F={...a,...fs};db=F.getFirestore(F.initializeApp(firebaseConfig))})();
 const TYPE=new URLSearchParams(location.search).get('type');
 const TC=TYPE==='tc',CON=TYPE==='con',CA=TYPE==='ca',REF=TYPE==='ref'||TC||CON||CA;
-const QP=new URLSearchParams(location.search),PAY=CA&&!QP.has('pay')?75:Math.round(parseFloat(QP.get('pay'))*100)/100,PBASIS=QP.get('b')==='po'||(CA&&!QP.has('b'))?'po':'amt';
+const QP=new URLSearchParams(location.search),PAY=Math.round(parseFloat(QP.get('pay'))*100)/100,PBASIS=QP.get('b')==='po'||(CA&&!QP.has('b'))?'po':'amt';
 const PAYOK=(CON||CA)&&isFinite(PAY)&&PAY>=0.5&&PAY<=93;
 const BASIS_TXT=PBASIS==='po'?'payout received by the Company from the bank/NBFC (excluding GST)':'disbursed loan amount';
 const AGR=CA?'ca-agreement.pdf':CON?'connector-agreement.pdf':TC?'telecaller-agreement.pdf':REF?'freelancer-agreement.pdf':'dsa-agreement.pdf';
