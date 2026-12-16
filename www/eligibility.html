@@ -668,11 +668,21 @@ async function readPdf(file,pw,msg){
   msg=msg||$('sMsg');
   const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),password:pw||undefined}).promise;const out=[];
   for(let p=1;p<=doc.numPages;p++){msg.textContent='Reading page '+p+' of '+doc.numPages+'…';
-    const tc=await(await doc.getPage(p)).getTextContent();const byY=new Map();
-    for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]/3);if(!byY.has(y))byY.set(y,[]);byY.get(y).push([it.transform[4],it.str])}
-    [...byY.entries()].sort((a,b)=>b[0]-a[0]).forEach(([,a])=>out.push(a.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()))}
+    const tc=await(await doc.getPage(p)).getTextContent();
+    const its=tc.items.filter(it=>it.str.trim()).map(it=>[it.transform[5],it.transform[4],it.str]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+    const rows=[];for(const it of its){const r=rows[rows.length-1];if(r&&Math.abs(r.y-it[0])<=2.5){r.a.push([it[1],it[2]])}else rows.push({y:it[0],a:[[it[1],it[2]]]})}
+    rows.forEach(r=>out.push(r.a.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()))}
   return out;
 }
+/* statement rows: ISO dates to dd/mm/yyyy; a row whose amounts sit on the next printed line (wrapped narration) is joined */
+function mergeRows(lines){
+  const AMT=/\d[\d,]*\.\d{2}/g,hasD=l=>RX_DATE.test(l.slice(0,30)),nA=l=>(l.match(AMT)||[]).length;
+  const L=lines.map(l=>String(l).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1'));const out=[];
+  for(let i=0;i<L.length;i++){let l=L[i];
+    if(hasD(l)&&nA(l)<2){let j=i+1,t=l;while(j<L.length&&j<=i+3&&!hasD(L[j])){t+=' '+L[j];j++;if(nA(t)>=2)break}
+      if(nA(t)>=2){out.push(t);i=j-1;continue}}
+    out.push(l)}
+  return out}
 function classify(lines){
   const res=[];
   lines.forEach(l=>{if(l.length<8||RX_NOT.test(l))return;let t=null;
@@ -826,7 +836,7 @@ async function runFile(i){
     if(/\.pdf$/i.test(file.name)){if(!window.pdfjsLib)throw new Error('PDF reader did not load. Check internet and reload.');lines=await readPdf(file,$(i?'pw'+(i+1):'pw').value,msg)}
     else lines=(await file.text()).split(/\r?\n/);
     if(lines.join('').replace(/\s/g,'').length<200){msg.textContent='No text found. This looks like a scanned PDF; ask the customer for the net-banking PDF.';return}
-    const sl=classify(lines),ab=parseBalances(lines),ac=detectAcct(lines);
+    lines=mergeRows(lines);const sl=classify(lines),ab=parseBalances(lines),ac=detectAcct(lines);
     stm[i]={name:file.name,sl,abb:ab,bank:ac.bank,acno:ac.acno,ifsc:ac.ifsc,info:lines.length+' lines, '+sl.filter(x=>x.t==='in').length+' inward bounce'+(ab?', ABB '+inr(Math.round(ab.abb))+', '+ab.months.length+' months':'')};
     stRender();stCombine();
   }catch(e){msg.textContent=e&&e.name==='PasswordException'?'This PDF is password protected. Enter the password and choose the file again.':'Could not read file: '+(e&&e.message||e)}
