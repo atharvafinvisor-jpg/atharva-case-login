@@ -246,6 +246,9 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
       <h3 style="margin:20px 0 4px">DSA tab access</h3>
       <p class="note" style="margin:0 0 8px">Only you (Admin) and the people you tick here can see DSA applications.</p>
       <div id="dAccList"></div><p class="msg" id="dAccMsg"></p>
+      <h3 style="margin:20px 0 4px">Partner app access</h3>
+      <p class="note" style="margin:0 0 8px">People who registered through a partner link (Partner, Referral, CA, Connector, Telecaller, DSA) can only use <b>Eligibility</b>. Tick a person here to also give them <b>Home and Cases</b> (their own cases only).</p>
+      <div id="pAccList"></div><p class="msg" id="pAccMsg"></p>
     </div>
   </div>
 
@@ -305,7 +308,7 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
   <div class="wrap" id="dBody"></div>
 </section>
 
-<script type="module" src="app.js?v=wl1"></script>
+<script type="module" src="app.js?v=pa1"></script>
 <script>if(!window.Capacitor&&"serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>

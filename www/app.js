@@ -23,7 +23,7 @@ const CRM_ROLE = { 'Admin': 'admin', 'Team Leader': 'tl', 'Telecaller': 'telecal
 let rawUsers = [], rawMe = null;
 function norm(d, uid) { const x = { uid, ...d }; x.role = CRM_ROLE[d.role] || d.role || 'pending'; x.active = d.active !== false; x.tlUid = d.tl || ''; const t = rawUsers.find(u => u.uid === d.tl); x.tl = t ? (t.name || '') : ''; x.name = d.name || (d.email || '').split('@')[0]; return x }
 function reNorm() { users = rawUsers.map(u => norm(u, u.uid)); if (rawMe) { const isOwner = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((user && user.email || '').toLowerCase()); me = norm(rawMe, user.uid); if (isOwner) { me.role = 'admin'; me.active = true } } }
-let dsaAcl = [], dsaApps = [], dsaOn = false, dsaQ = '';
+let appAcl = [], dsaAcl = [], dsaApps = [], dsaOn = false, dsaQ = '';
 let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = [], stF = '', editId = null, view = 'home';
 
 /* ---------- boot ---------- */
@@ -40,7 +40,7 @@ let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = []
 })();
 
 async function onUser(u) {
-  unsub.forEach(f => f()); unsub = []; user = u; me = null; cases = []; users = []; rawUsers = []; rawMe = null; dsaAcl = []; dsaApps = []; dsaOn = false;
+  unsub.forEach(f => f()); unsub = []; user = u; me = null; cases = []; users = []; rawUsers = []; rawMe = null; appAcl = []; dsaAcl = []; dsaApps = []; dsaOn = false;
   show('boot', false);
   window.APP_OK = false;
   if (!u) { $('v-elig').innerHTML = ''; show('main', false); show('pending', false); show('sheet', false); $('af').reset(); go('home'); show('auth', true); return }
@@ -55,17 +55,28 @@ async function onUser(u) {
   } catch (e) { show('pending', true); $('pendMsg').textContent = authErr(e) }
 }
 
+// Partner accounts (made from a partner registration) see only Eligibility + Profile unless the Admin ticks them in "Partner app access".
+const isPartnerMe = () => !!(rawMe && rawMe.partnerType);
+const fullOk = () => !!me && (me.role === 'admin' || !isPartnerMe() || appAcl.includes(me.uid));
+function partnerGate() {
+  if (!me) return; const full = fullOk();
+  document.querySelectorAll('nav.bot button[data-v="home"], nav.bot button[data-v="cases"]').forEach(b => { b.hidden = !full });
+  show('navTeam', full && (me.role === 'admin' || me.role === 'tl'));
+  if (!full && view !== 'elig' && view !== 'me') go('elig');
+}
 function route() {
-  const ok = me && me.active && me.role !== 'pending';
+  const ok = me && me.active && (me.role !== 'pending' || isPartnerMe());
   show('pending', !ok); show('main', !!ok);
   window.APP_OK = !!ok;
   if (!ok) { $('pendMsg').textContent = me && me.role !== 'pending' && !me.active ? 'Your account is inactive. Please contact the Admin.' : 'Your account has been created. The app opens as soon as the Admin approves it.'; return }
-  $('meChip').textContent = me.name + ' · ' + ROLE[me.role];
+  $('meChip').textContent = me.name + ' · ' + (isPartnerMe() && me.role === 'pending' ? 'Partner' : ROLE[me.role]);
   show('navTeam', me.role === 'admin' || me.role === 'tl');
+  if (!fullOk() && view !== 'elig' && view !== 'me') view = 'elig';
   show('adminTools', me.role === 'admin');
   if (!unsub.casesOn) { unsub.casesOn = true; listen() }
   renderAll();
   if (!unsub.viewed) { unsub.viewed = true; go(view) }
+  partnerGate();
   if (localStorage.getItem('app_pending_case')) openPending();
 }
 
@@ -73,6 +84,7 @@ function listen() {
   const col = F.collection(db, 'cases');
   const q = me.role === 'admin' ? col : me.role === 'tl' ? F.query(col, F.where('tl', '==', me.name)) : F.query(col, F.where('by', '==', me.uid));
   unsub.push(F.onSnapshot(q, s => { cases = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); renderCases(); renderHome() }, e => { $('list').innerHTML = `<div class="empty">${esc(authErr(e))}</div>` }));
+  unsub.push(F.onSnapshot(F.doc(db, 'appAcl', 'main'), s => { appAcl = (s.data() || {}).uids || []; partnerGate(); if (me && me.role === 'admin' && view === 'dsa') renderDsa() }, () => { appAcl = []; partnerGate() }));
   unsub.push(F.onSnapshot(F.doc(db, 'dsaAcl', 'main'), s => { dsaAcl = (s.data() || {}).uids || []; dsaGate() }, () => { dsaAcl = []; dsaGate() }));
   unsub.push(F.onSnapshot(F.collection(db, 'users'), s => { rawUsers = s.docs.map(d => ({ uid: d.id, ...d.data() })); reNorm(); $('meChip').textContent = me.name + ' · ' + ROLE[me.role]; renderTeam(); renderCases(); renderMe(); dsaGate() }, () => { }));
 }
@@ -100,6 +112,7 @@ $('pRe').onclick = () => location.reload();
 /* ---------- navigation ---------- */
 document.querySelectorAll('nav.bot button').forEach(b => b.onclick = () => go(b.dataset.v));
 function go(v) {
+  if (me && !fullOk() && v !== 'elig' && v !== 'me') v = 'elig';
   view = v; document.querySelectorAll('nav.bot button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v));
   if ((v === 'dsa' || v === 'tc' || v === 'con' || v === 'ca') && !dsaOk()) v = 'cases';
   if (v === 'dsa' || v === 'tc' || v === 'con' || v === 'ca') dsaMode = v;
@@ -111,7 +124,7 @@ function go(v) {
   if (v === 'elig' && !$('elig')) { $('v-elig').innerHTML = '<iframe id="elig" src="eligibility.html?app=1" title="Eligibility"></iframe>' }
 }
 window.appNewCase = d => { localStorage.setItem('app_pending_case', JSON.stringify(d)); openPending() };
-function openPending() { const d = JSON.parse(localStorage.getItem('app_pending_case') || 'null'); localStorage.removeItem('app_pending_case'); if (!d || !me) return; go('cases'); openCase(null, d) }
+function openPending() { const d = JSON.parse(localStorage.getItem('app_pending_case') || 'null'); localStorage.removeItem('app_pending_case'); if (!d || !me || !fullOk()) return; go('cases'); openCase(null, d) }
 
 /* ---------- cases ---------- */
 function teleName(uid) { const u = users.find(x => x.uid === uid); return u ? u.name : '' }
@@ -311,7 +324,10 @@ function renderDsa() {
   const q = dsaQ.toLowerCase(), l = base.filter(a => !q || [a.name, a.mobile, a.city, a.pan, a.firm].join(' ').toLowerCase().includes(q));
   $('dList').innerHTML = l.length ? l.map(a => `<button class="row" data-dsa="${esc(a.id)}"><b>${esc(a.name)}</b> <span class="note" style="font-size:12px;font-weight:700;color:${isRef(a) ? '#1d5fa8' : '#9a7a12'}">${isPtr(a) ? 'PARTNER 50:50' : isCa(a) ? 'CA PARTNER ' + esc(Number(a.payout || 0).toFixed(2)) + '%' : isCon(a) ? 'CONNECTOR ' + esc(Number(a.payout || 0).toFixed(2)) + '%' : isTc(a) ? 'TELECALLER' : isRef(a) ? 'REFERRAL' : 'DSA'}</span><span class="r"><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span></span><span class="s">${esc(a.mobile)} · ${esc(a.city)}${a.firm ? ' · ' + esc(a.firm) : ''} · ${esc(fmtD(a.createdAt))}${a.agreed ? ' · ✍️ Agreement signed' : ''}</span></button>`).join('') : '<div class="empty">No DSA applications yet. Send the link above to a new DSA.</div>';
   const isA = me.role === 'admin'; show('dAccess', isA);
-  if (isA) { const ppl = users.filter(u => u.uid !== me.uid && u.active && u.role !== 'pending' && u.role !== 'admin'); $('dAccList').innerHTML = ppl.length ? ppl.map(u => `<label class="row" style="display:flex;gap:10px;align-items:center;margin:0 0 6px;font-weight:600;color:var(--ink)"><input type="checkbox" data-acc="${esc(u.uid)}" ${dsaAcl.includes(u.uid) ? 'checked' : ''} style="width:22px;min-height:22px;height:22px"> ${esc(u.name)} <span class="st">${esc(ROLE[u.role] || u.role)}</span></label>`).join('') : '<p class="note">No other team members.</p>' }
+  if (isA) { const ppl = users.filter(u => u.uid !== me.uid && u.active && u.role !== 'pending' && u.role !== 'admin'); $('dAccList').innerHTML = ppl.length ? ppl.map(u => `<label class="row" style="display:flex;gap:10px;align-items:center;margin:0 0 6px;font-weight:600;color:var(--ink)"><input type="checkbox" data-acc="${esc(u.uid)}" ${dsaAcl.includes(u.uid) ? 'checked' : ''} style="width:22px;min-height:22px;height:22px"> ${esc(u.name)} <span class="st">${esc(ROLE[u.role] || u.role)}</span></label>`).join('') : '<p class="note">No other team members.</p>';
+    const PT = { ptr: 'Partner', ref: 'Referral', ca: 'CA Partner', con: 'Connector', tc: 'Telecaller', dsa: 'DSA' };
+    const pp = users.filter(u => u.partnerType && u.uid !== me.uid).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    $('pAccList').innerHTML = pp.length ? pp.map(u => `<label class="row" style="display:flex;gap:10px;align-items:center;margin:0 0 6px;font-weight:600;color:var(--ink)"><input type="checkbox" data-pacc="${esc(u.uid)}" ${appAcl.includes(u.uid) ? 'checked' : ''} style="width:22px;min-height:22px;height:22px"> ${esc(u.name)} <span class="st">${esc(PT[u.partnerType] || 'Partner')}</span> <span class="note" style="font-weight:400">${esc(u.email || '')}</span></label>`).join('') : '<p class="note">No partner logins yet. A login is created automatically when someone completes a partner registration.</p>' }
 }
 $('dType').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (b) { dsaType = b.dataset.dt; renderDsa() } });
 function conPrev() { const u = conUrl(); $('cPrev').textContent = u ? 'Connector will see: ' + Number($('cPay').value).toFixed(2) + '% of the ' + conBasisTxt($('cBasis').value) + '.' : 'Enter a payout between 0.50% and 93%.'; $('cLinkWa').href = u ? 'https://wa.me/?text=' + encodeURIComponent('Atharva Finvisor referral connector registration: submit your details, documents and sign the agreement (payout ' + Number($('cPay').value).toFixed(2) + '% of the ' + conBasisTxt($('cBasis').value) + ') here 👉 ' + u) : '#' }
@@ -345,6 +361,7 @@ $('v-dsa').addEventListener('click', async e => {
 });
 $('dQ').oninput = e => { dsaQ = e.target.value; renderDsa() };
 $('dLinkCopy').onclick = async () => { try { await navigator.clipboard.writeText(DSA_URL); $('dLinkMsg').className = 'msg ok'; $('dLinkMsg').textContent = 'Link copied: ' + DSA_URL } catch (e) { $('dLinkMsg').className = 'msg'; $('dLinkMsg').textContent = DSA_URL } };
+$('pAccList').addEventListener('change', async e => { const id = e.target.dataset.pacc; if (!id) return; const uids = new Set(appAcl); e.target.checked ? uids.add(id) : uids.delete(id); try { await F.setDoc(F.doc(db, 'appAcl', 'main'), { uids: [...uids], by: me.uid, at: Date.now() }); $('pAccMsg').className = 'msg ok'; $('pAccMsg').textContent = 'Access updated.' } catch (err) { e.target.checked = !e.target.checked; $('pAccMsg').className = 'msg err'; $('pAccMsg').textContent = authErr(err) } });
 $('dAccList').addEventListener('change', async e => { const id = e.target.dataset.acc; if (!id) return; const uids = new Set(dsaAcl); e.target.checked ? uids.add(id) : uids.delete(id); try { await F.setDoc(F.doc(db, 'dsaAcl', 'main'), { uids: [...uids], by: me.uid, at: Date.now() }); $('dAccMsg').className = 'msg ok'; $('dAccMsg').textContent = 'Access updated.' } catch (err) { e.target.checked = !e.target.checked; $('dAccMsg').className = 'msg err'; $('dAccMsg').textContent = authErr(err) } });
 $('dList').addEventListener('click', e => { const b = e.target.closest('[data-dsa]'); if (b) openDsa(b.dataset.dsa) });
 $('dClose').onclick = () => show('dSheet', false);
