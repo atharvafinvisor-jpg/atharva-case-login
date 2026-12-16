@@ -370,10 +370,12 @@ async function signedRefAgreement(a) {
   put(p2, a.signName || a.name, 340, 694.5, 10, 135, 1); put(p2, dd, 335, 710.5, 10, 0, 1); put(p2, mm, 367, 710.5, 10, 0, 1); put(p2, yy, 408, 710.5, 10, 0, 1);
   put(p2, 'e-Signed online - see Electronic Signature Record (last page)', 303, 724, 7, 250);
   const p4 = pdf.addPage([pg[0].getWidth(), H]); let y = 50;
-  put(p4, 'ATHARVA FINVISOR', 60, y, 14, 0, 1); y += 24; put(p4, 'ANNEXURE A - COMMISSION SCHEDULE', 60, y, 12, 0, 1); y += 20;
+  put(p4, 'ATHARVA FINVISOR', 60, y, 14, 0, 1); y += 24;
+  if (pg.length < 4) { put(p4, 'ANNEXURE A - COMMISSION SCHEDULE', 60, y, 12, 0, 1); y += 20;
   put(p4, 'Commission is a percentage of the disbursed loan amount of each Referred Case.', 60, y, 9.5, 480); y += 18;
   REF_RATES.forEach(([k, v]) => { p4.drawRectangle({ x: 60, y: H - y - 6, width: 420, height: 18, borderColor: P.rgb(0.8, 0.84, 0.9), borderWidth: 0.7 }); put(p4, k, 68, y + 6, 10, 300); put(p4, v, 420, y + 6, 10, 0, 1); y += 18 });
-  y += 30; put(p4, 'ELECTRONIC SIGNATURE RECORD - FREELANCER COMMISSION AGREEMENT', 60, y, 12, 0, 1); y += 24;
+  y += 30 } else { put(pg[3], (a.signName || a.name) + '  (' + full + ')', 380, 371, 9.5, 160, 1) }
+  put(p4, 'ELECTRONIC SIGNATURE RECORD - FREELANCER COMMISSION AGREEMENT', 60, y, 12, 0, 1); y += 24;
   const pr = a.proof || {}, sv = a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '';
   const line = (k, v) => { put(p4, k, 60, y, 9.5, 150, 1); put(p4, v, 215, y, 9.5, 330); y += 17 };
   [['Freelancer name', a.name], ['S/o, D/o, W/o', a.relName], ['Mobile', a.mobile], ['Email', a.email], ['PAN', a.pan], ['Signed name (typed)', a.signName], ['Agreement accepted', a.agreed ? 'Yes - checkbox ticked and signed' : 'No'], ['Signed at (device time)', a.agreedAt ? fmtD(a.agreedAt) : ''], ['Server time (Google)', sv], ['IP address', pr.ip], ['IP location', pr.ipCity], ['Internet provider', pr.ipOrg], ['GPS location', pr.lat != null ? pr.lat + ', ' + pr.lng + ' (+/- ' + pr.acc + ' m)' : 'Not allowed by signer'], ['Device / browser', a.ua], ['Agreement SHA-256', pr.agrHash], ['Application ID', a.id]].forEach(([k, v]) => line(k, v));
