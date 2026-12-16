@@ -292,7 +292,7 @@ function openDsa(id) {
     <p><span class="st ${esc((a.status || 'New').split(' ')[0])}">${esc(a.status || 'New')}</span> <span class="note">· Received: ${esc(fmtD(a.createdAt))} · Ref ${esc(a.id.slice(0, 10))}</span></p>
     <h3 style="margin-top:12px">Details</h3><dl class="dl">${row('Name', a.name)}${row('Mobile', a.mobile)}${row('Email', a.email)}${row('Firm', a.firm)}${row('City', a.city)}${row('PIN', a.pin)}${row('Address', a.address)}${row('PAN', a.pan)}${row('Aadhaar', a.aadhaar)}${row('GSTIN', a.gstin)}</dl>
     <h3>Bank</h3><dl class="dl">${row('Account holder', a.bank && a.bank.holder)}${row('Account no.', a.bank && a.bank.acno)}${row('IFSC', a.bank && a.bank.ifsc)}${row('Bank', a.bank && a.bank.name)}</dl>
-    <h3>Documents</h3><div id="dFiles">${(a.files || []).map(f => `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">${esc(f.kind)}</b> <span class="note">${esc(f.name)}</span></span><span style="display:flex;gap:6px"><button class="ghost sm" data-file="${esc(f.key)}">View</button><button class="ghost sm" data-dl="${esc(f.key)}">Download</button></span></div>`).join('') || '<p class="note">No documents.</p>'}${(a.files || []).length ? '<button class="ghost sm" data-dlall="1" style="margin-top:8px">Download all documents</button>' : ''}</div>
+    <h3>Documents</h3><div id="dFiles">${(a.files || []).map(f => `<div class="row" style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">${esc(f.kind)}</b> <span class="note">${esc(f.name)}</span></span><span style="display:flex;gap:6px"><button class="ghost sm" data-file="${esc(f.key)}">View</button><button class="ghost sm" data-dl="${esc(f.key)}">Download</button></span></div>`).join('') || '<p class="note">No documents.</p>'}${(a.files || []).length ? '<button class="ghost sm" data-dlall="1" style="margin-top:8px">Download all documents (folder)</button><p class="note" style="margin-top:4px">On laptop (Chrome / Edge): pick a main folder once, e.g. "DSA Documents". A folder per DSA is created inside it. On mobile you get a ZIP.</p>' : ''}</div>
     <h3 style="margin-top:12px">Agreement</h3>
     <p class="note" style="margin:4px 0">${a.agreed ? '✅ Accepted' : '❌ Not accepted'} · Signed name: <b>${esc(a.signName || '')}</b> · ${esc(fmtD(a.agreedAt))} · <a href="${esc(a.agreementFile || 'dsa-agreement.pdf')}" target="_blank" rel="noopener">Agreement PDF</a></p>
     ${a.proof ? `<h3 style="margin-top:12px">Signature proof</h3><dl class="dl">${row('IP address', a.proof.ip)}${row('IP location', a.proof.ipCity)}${row('Internet provider', a.proof.ipOrg)}${a.proof.lat != null ? `<dt>GPS location</dt><dd><a href="https://maps.google.com/?q=${a.proof.lat},${a.proof.lng}" target="_blank" rel="noopener">${esc(a.proof.lat + ', ' + a.proof.lng)}</a> (±${esc(a.proof.acc)} m)</dd>` : row('GPS location', 'Not allowed')}${row('Server time', a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '')}${row('Device / browser', a.ua)}${row('Platform', a.proof.platform)}${row('Time zone', a.proof.tz)}${row('Agreement fingerprint (SHA-256)', a.proof.agrHash)}</dl>` : ''}
@@ -305,11 +305,60 @@ function openDsa(id) {
     ${a.reviewedAt ? `<p class="note">Last update: ${esc(a.reviewedByName || '')} · ${esc(fmtD(a.reviewedAt))}</p>` : ''}`;
   show('dSheet', true); $('dSheet').scrollTop = 0;
 }
+
+// ---- DSA documents: collect, save to folder (Chrome/Edge) or ZIP ----
+const safeN = x => String(x || '').trim().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'file';
+const saveBlob = (blob, name) => { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 60000) };
+const dsaFolderName = a => safeN(a.name) + (a.mobile ? '_' + a.mobile : '');
+async function dsaCollect(a, only) {
+  const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const all = snap.docs.map(d => d.data());
+  const keys = only || [...new Set((a.files || []).map(f => f.key))]; const out = [], used = {};
+  for (const k of keys) { const parts = all.filter(x => x.key === k).sort((x, y) => x.i - y.i); if (!parts.length) continue;
+    const bin = atob(parts.map(p => p.data).join('')), u8 = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j++)u8[j] = bin.charCodeAt(j);
+    const f = (a.files || []).find(x => x.key === k) || {}; const ext = (String(parts[0].name || '').match(/\.[A-Za-z0-9]+$/) || [''])[0].toLowerCase();
+    let n = safeN(f.kind || k); used[n] = (used[n] || 0) + 1; if (used[n] > 1) n += '_' + used[n];
+    out.push({ name: n + ext, blob: new Blob([u8], { type: parts[0].type || 'application/octet-stream' }) }) }
+  if (only) return out;
+  if (a.sign) { try { out.push({ name: 'Signature.jpg', blob: await (await fetch(a.sign)).blob() }) } catch (e) { } }
+  try { const r = await fetch(a.agreementFile || 'dsa-agreement.pdf'); if (r.ok) out.push({ name: 'DSA_Agreement.pdf', blob: await r.blob() }) } catch (e) { }
+  const p = a.proof || {}, bk = a.bank || {}, sv = a.serverAt && a.serverAt.toDate ? fmtD(a.serverAt.toDate().getTime()) : '';
+  const txt = ['ATHARVA FINVISOR - DSA APPLICATION', '', 'Name: ' + (a.name || ''), 'Mobile: ' + (a.mobile || ''), 'Email: ' + (a.email || ''), 'Firm: ' + (a.firm || ''), 'City / PIN: ' + (a.city || '') + ' ' + (a.pin || ''), 'Address: ' + (a.address || ''), 'PAN: ' + (a.pan || ''), 'Aadhaar: ' + (a.aadhaar || ''), 'GSTIN: ' + (a.gstin || ''), '', 'Bank holder: ' + (bk.holder || ''), 'Account no.: ' + (bk.acno || ''), 'IFSC: ' + (bk.ifsc || ''), 'Bank: ' + (bk.name || ''), '', 'Status: ' + (a.status || '') + (a.code ? ' | DSA code: ' + a.code : ''), '', 'AGREEMENT SIGNATURE PROOF', 'Accepted: ' + (a.agreed ? 'Yes' : 'No'), 'Signed name: ' + (a.signName || ''), 'Signed at (device): ' + (a.agreedAt ? fmtD(a.agreedAt) : ''), 'Server time: ' + sv, 'IP address: ' + (p.ip || ''), 'IP location: ' + (p.ipCity || ''), 'Internet provider: ' + (p.ipOrg || ''), 'GPS: ' + (p.lat != null ? p.lat + ', ' + p.lng + ' (+/-' + p.acc + ' m)' : 'Not allowed'), 'Device / browser: ' + (a.ua || ''), 'Platform: ' + (p.platform || ''), 'Time zone: ' + (p.tz || ''), 'Agreement SHA-256: ' + (p.agrHash || ''), '', 'Downloaded: ' + fmtD(Date.now())].join('\r\n');
+  out.push({ name: 'Details_and_Signature_Proof.txt', blob: new Blob([txt], { type: 'text/plain' }) });
+  return out;
+}
+const idbH = { open: () => new Promise((res, rej) => { const r = indexedDB.open('atharva-dsa', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) }),
+  async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null) }) } catch (e) { return null } },
+  async set(k, v) { try { const d = await this.open(); d.transaction('h', 'readwrite').objectStore('h').put(v, k) } catch (e) { } } };
+async function dsaSaveFolder(a, files) {
+  const sub = dsaFolderName(a);
+  if (window.showDirectoryPicker && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    let root = await idbH.get('root');
+    if (root) { try { let st = await root.queryPermission({ mode: 'readwrite' }); if (st !== 'granted') st = await root.requestPermission({ mode: 'readwrite' }); if (st !== 'granted') root = null } catch (e) { root = null } }
+    if (!root) { root = await window.showDirectoryPicker({ id: 'atharva-dsa', mode: 'readwrite', startIn: 'documents' }); await idbH.set('root', root) }
+    const dir = await root.getDirectoryHandle(sub, { create: true });
+    for (const f of files) { const fh = await dir.getFileHandle(f.name, { create: true }); const w = await fh.createWritable(); await w.write(f.blob); await w.close() }
+    return 'Saved ' + files.length + ' files in folder: ' + root.name + ' / ' + sub;
+  }
+  saveBlob(await makeZip(files.map(f => ({ ...f, name: sub + '/' + f.name }))), sub + '.zip');
+  return 'Downloaded ' + sub + '.zip (' + files.length + ' files). Open it to get the folder.';
+}
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++)c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0 } return t })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++)c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0 };
+async function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0; const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+  for (const f of files) { const data = new Uint8Array(await f.blob.arrayBuffer()), nm = enc.encode(f.name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, nm, data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, nm); off += 30 + nm.length + data.length }
+  const cs = cen.reduce((s, x) => s + (x.byteLength || x.length), 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+}
 $('dBody').addEventListener('click', async e => {
   const a = dsaCur; if (!a) return; const msg = $('dMsg');
   const fk = e.target.dataset.file;
   const dlk = e.target.dataset.dl, dla = e.target.dataset.dlall;
-  if (dlk || dla) { const b = e.target, t0 = b.textContent; b.textContent = 'Downloading…'; try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const all = snap.docs.map(d => d.data()); const keys = dlk ? [dlk] : [...new Set((a.files || []).map(f => f.key))]; const who = String(a.name || 'DSA').replace(/[^A-Za-z0-9]+/g, '_'); for (const k of keys) { const parts = all.filter(x => x.key === k).sort((x, y) => x.i - y.i); if (!parts.length) continue; const bin = atob(parts.map(p => p.data).join('')), u8 = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j++)u8[j] = bin.charCodeAt(j); const f = (a.files || []).find(x => x.key === k) || {}; const ext = (String(parts[0].name || '').match(/\.[A-Za-z0-9]+$/) || [''])[0]; const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([u8], { type: parts[0].type })); l.download = who + '_' + String(f.kind || k).replace(/[^A-Za-z0-9]+/g, '_') + ext; document.body.appendChild(l); l.click(); l.remove(); await new Promise(r => setTimeout(r, 400)) } b.textContent = t0 } catch (err) { b.textContent = t0; msg.className = 'msg err'; msg.textContent = authErr(err) } return }
+  if (dlk || dla) { const b = e.target, t0 = b.textContent; b.textContent = 'Preparing…'; msg.textContent = ''; try { const out = await dsaCollect(a, dlk ? [dlk] : null); if (!out.length) throw new Error('No files found'); if (dlk) { saveBlob(out[0].blob, out[0].name) } else { const r = await dsaSaveFolder(a, out); msg.className = 'msg ok'; msg.textContent = r } b.textContent = t0 } catch (err) { b.textContent = t0; if (err && err.name === 'AbortError') return; msg.className = 'msg err'; msg.textContent = err && err.message && !err.code ? err.message : authErr(err) } return }
   if (fk) { const b = e.target; b.textContent = 'Opening…'; try { const snap = await F.getDocs(F.query(F.collection(db, 'dsaFiles'), F.where('app', '==', a.id))); const parts = snap.docs.map(d => d.data()).filter(x => x.key === fk).sort((x, y) => x.i - y.i); if (!parts.length) throw new Error('File not found'); const bin = atob(parts.map(p => p.data).join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)u8[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u8], { type: parts[0].type })); const w = window.open(url, '_blank'); if (!w) { const l = document.createElement('a'); l.href = url; l.download = parts[0].name; l.click() } b.textContent = 'View' } catch (err) { b.textContent = 'View'; msg.className = 'msg err'; msg.textContent = authErr(err) } return }
   if (e.target.id === 'dSave') { try { await F.updateDoc(F.doc(db, 'dsaApps', a.id), { status: $('dSt').value, code: $('dCode').value.trim(), remark: $('dRem').value.trim(), reviewedBy: me.uid, reviewedByName: me.name, reviewedAt: Date.now() }); msg.className = 'msg ok'; msg.textContent = 'Saved.' } catch (err) { msg.className = 'msg err'; msg.textContent = authErr(err) } return }
   if (e.target.id === 'dDel') {
