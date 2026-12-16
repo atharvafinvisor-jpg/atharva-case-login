@@ -320,14 +320,14 @@ async function signedAgreement(a) {
   const p1 = pg[0]; put(p1, dd, 323, 172.5, 10, 0, 1); put(p1, mm, 355, 172.5, 10, 0, 1); put(p1, yy, 393, 172.5, 10, 0, 1);
   const bk = a.bank || {}, X = 238, W = 312;
   put(p1, (a.firm ? a.firm + ' (' + a.name + ')' : a.name), X, 269, 9.5, W, 1);
-  put(p1, [a.address, a.city, a.pin].filter(Boolean).join(', '), X, 290, 9, W);
+  { const ad = A([a.address, a.city, a.pin].filter(Boolean).join(', ')); if (fR.widthOfTextAtSize(ad, 9) <= W) put(p1, ad, X, 290, 9, W); else { const ws = ad.split(' '); let l1 = ''; while (ws.length && fR.widthOfTextAtSize((l1 + ' ' + ws[0]).trim(), 8) <= W) l1 = (l1 + ' ' + ws.shift()).trim(); put(p1, l1, X, 286, 8, W); put(p1, ws.join(' '), X, 295, 8, W) } }
   put(p1, (a.pan || '') + (a.aadhaar ? '   |   Aadhaar: XXXX XXXX ' + String(a.aadhaar).replace(/\D/g, '').slice(-4) : ''), X, 310, 9.5, W);
   put(p1, a.gstin || 'Not applicable', X, 331, 9.5, W);
   put(p1, [a.mobile, a.email].filter(Boolean).join(' / '), X, 351, 9.5, W);
   put(p1, [bk.name, bk.acno, bk.ifsc].filter(Boolean).join(', '), X, 372, 9.5, W);
   const p3 = pg[2]; put(p3, a.signName || a.name, 337, 366, 10, 210, 1); put(p3, 'DSA / Channel Partner' + (a.code ? ' (' + a.code + ')' : ''), 363, 386, 9.5, 190); put(p3, full, 332, 426, 10, 0, 1);
   let sig = null; if (a.sign) { try { const b = new Uint8Array(await (await fetch(a.sign)).arrayBuffer()); sig = /^data:image\/png/.test(a.sign) ? await pdf.embedPng(b) : await pdf.embedJpg(b) } catch (e) { } }
-  if (sig) { const w = 120, h = Math.min(42, w * sig.height / sig.width); p3.drawImage(sig, { x: 386, y: H - 409 - h / 2 + 4, width: w, height: h }) }
+  if (sig) { const w = 150, h = Math.min(44, w * sig.height / sig.width); p3.drawImage(sig, { x: 388, y: H - 409 - h / 2 + 4, width: w, height: h }) }
   put(p3, 'e-Signed online - see Electronic Signature Record (last page)', 304, 440, 7, 250);
   const p4 = pdf.addPage([pg[0].getWidth(), H]); let y = 70; const line = (k, v) => { put(p4, k, 60, y, 9.5, 150, 1); put(p4, v, 215, y, 9.5, 330); y += 18 };
   put(p4, 'ATHARVA FINVISOR', 60, 50, 14, 0, 1); put(p4, 'ELECTRONIC SIGNATURE RECORD - DSA AGREEMENT', 60, y, 12, 0, 1); y += 28;
