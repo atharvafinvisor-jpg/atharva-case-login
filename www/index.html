@@ -215,6 +215,12 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
       <div class="bar" style="margin-top:0"><button class="sm" id="tLinkCopy">Copy link</button><a class="ghost" id="tLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="tc" type="button">Preview agreement</button></div>
       <p class="msg" id="tLinkMsg"></p>
     </div>
+    <div class="row" id="dCardSm" hidden style="display:block;background:#eefaf3;border-color:#cfe9da">
+      <b>Sales Manager link</b>
+      <div class="note" style="margin:2px 0 8px">For Sales Managers. Monthly target: <b style="font-size:inherit">minimum 1 Sales Unit (1 disbursed case) in any product</b>. Incentive on disbursed amount: BL 1%, PL 0.75%, DL 0.75%, HL 0.25%, LAP 0.25%, paid monthly by the 10th. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo.</div>
+      <div class="bar" style="margin-top:0"><button class="sm" id="sLinkCopy">Copy link</button><a class="ghost" id="sLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="sm" type="button">Preview agreement</button></div>
+      <p class="msg" id="sLinkMsg"></p>
+    </div>
     <div class="row" id="dCardPtr" hidden style="display:block;background:#eef3fb;border-color:#d3def0">
       <b>Partner link</b>
       <div class="note" style="margin:2px 0 8px">For Partners who run their own team. Every month, all expenses of the Partner and his/her team are deducted from the revenue; the <b style="font-size:inherit">balance revenue is shared 50:50</b> between Atharva Finvisor and the Partner. No other company expense is deducted. Targets, backlog and team liability apply. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo, GST (if any).</div>
@@ -238,7 +244,7 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
       <div class="bar" style="margin-top:0"><button class="sm" id="rLinkCopy">Copy link</button><a class="ghost" id="rLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="ref" type="button">Preview agreement</button></div>
       <p class="msg" id="rLinkMsg"></p>
     </div>
-    <div class="bar" id="dType" style="margin:4px 0 8px"><button class="sm" data-dt="all" aria-pressed="true">All</button><button class="ghost sm" data-dt="dsa">DSA</button><button class="ghost sm" data-dt="ref">Referral</button><button class="ghost sm" data-dt="tc">Telecaller</button><button class="ghost sm" data-dt="con">Connector</button><button class="ghost sm" data-dt="ca">CA</button><button class="ghost sm" data-dt="ptr">Partner</button></div>
+    <div class="bar" id="dType" style="margin:4px 0 8px"><button class="sm" data-dt="all" aria-pressed="true">All</button><button class="ghost sm" data-dt="dsa">DSA</button><button class="ghost sm" data-dt="ref">Referral</button><button class="ghost sm" data-dt="tc">Telecaller</button><button class="ghost sm" data-dt="con">Connector</button><button class="ghost sm" data-dt="ca">CA</button><button class="ghost sm" data-dt="ptr">Partner</button><button class="ghost sm" data-dt="sm">Sales Manager</button></div>
     <div class="stats" id="dStats"></div>
     <input id="dQ" placeholder="Search: name, mobile, city, PAN" style="margin-bottom:10px">
     <div id="dList"></div>
@@ -308,7 +314,7 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
   <div class="wrap" id="dBody"></div>
 </section>
 
-<script type="module" src="app.js?v=pa1"></script>
+<script type="module" src="app.js?v=sm1"></script>
 <script>if(!window.Capacitor&&"serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
