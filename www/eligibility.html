@@ -129,7 +129,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
       <div style="margin-bottom:14px"><label for="custName">Customer name</label><input id="custName" placeholder="e.g. Ramesh Patel" autocomplete="off"></div>
       <form class="f" id="ef" onsubmit="return false">
         <div class="m-sal w sec"><h3>1 · Salary slip</h3><p class="note">Salary slips of the last 3 months. Net salary fills automatically.</p></div>
-        <div class="m-sal w itr"><label for="slipF">Upload salary slips (1–3 together) — PDF, photo or screenshot</label><input type="file" id="slipF" accept=".pdf,.txt,image/*" multiple><div style="margin-top:8px"><input id="slipPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="slipMsg" aria-live="polite"></p><div id="slipOut"></div></div>
+        <div class="m-sal w itr"><label>Salary slips — last 3 months, one month in each box (PDF, photo or screenshot)</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><div style="border:1px dashed var(--line,#ccc);border-radius:10px;padding:10px"><label for="slipF0" style="font-size:14px">Salary slip 1 · latest month</label><input type="file" id="slipF0" data-slip="0" accept=".pdf,.txt,image/*"><p class="note" id="slipS0" style="margin:6px 0 0"></p></div><div style="border:1px dashed var(--line,#ccc);border-radius:10px;padding:10px"><label for="slipF1" style="font-size:14px">Salary slip 2</label><input type="file" id="slipF1" data-slip="1" accept=".pdf,.txt,image/*"><p class="note" id="slipS1" style="margin:6px 0 0"></p></div><div style="border:1px dashed var(--line,#ccc);border-radius:10px;padding:10px"><label for="slipF2" style="font-size:14px">Salary slip 3</label><input type="file" id="slipF2" data-slip="2" accept=".pdf,.txt,image/*"><p class="note" id="slipS2" style="margin:6px 0 0"></p></div></div><div style="margin-top:8px"><input id="slipPw" type="password" autocomplete="off" placeholder="PDF password, if any"></div><p class="note" id="slipMsg" aria-live="polite"></p><div id="slipOut"></div></div>
         <div class="m-sal"><label for="sal">Net monthly salary (₹)</label><input id="sal" inputmode="numeric" value=""></div>
         <div class="m-sal"><label for="foir">FOIR %</label><input id="foir" inputmode="decimal" value="70"></div>
         <div class="m-sal w sec"><h3>2 · Bank statement (salary account)</h3><p class="note">To check bounces and salary credits.</p></div>
@@ -952,17 +952,23 @@ function renderSlips(){
   const ss=[...slips].sort((a,b)=>(a.k||'').localeCompare(b.k||''));const nets=ss.map(x=>x.net).filter(Boolean);
   $('slipOut').innerHTML=`<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Month</th><th style="text-align:right">Gross</th><th style="text-align:right">Deductions</th><th style="text-align:right">Net</th></tr></thead><tbody>${ss.map(x=>`<tr><td>${esc(x.k?mLabel(x.k):x.file)}</td><td class="n">${x.gross?esc(inr(x.gross)):'—'}</td><td class="n">${x.ded?esc(inr(x.ded)):'—'}</td><td class="n"><b>${x.net?esc(inr(x.net)):'not found'}</b></td></tr>`).join('')}</tbody></table></div>`+(ss[0].emp?`<p class="note">Employer: ${esc(ss[0].emp)}</p>`:'')+(nets.length>1&&Math.max(...nets)/Math.min(...nets)>1.2?'<p class="note" style="color:var(--warn)">Net salary varies more than 20% month to month (incentive/variable). Lenders take the lower or average figure.</p>':'');
 }
-async function runSlips(){
-  const fs=[...$('slipF').files];if(!fs.length)return;const msg=$('slipMsg');slips=[];const bad=[];
-  for(const f of fs){try{const lines=await readDoc(f,$('slipPw').value,msg);
-      if(lines.join('').replace(/\s/g,'').length<30){bad.push(f.name+' (no text found)');continue}const r=parseSlip(lines);r.file=f.name;slips.push(r)}
-    catch(e){bad.push(f.name+(e&&e.name==='PasswordException'?' (password)':''))}}
-  const nets=slips.map(x=>x.net).filter(Boolean);
+var slipSlots=[null,null,null];
+function slipStatus(i){const el=$('slipS'+i);if(!el)return;const r=slipSlots[i];el.textContent=!r?'':r.err?r.err:(r.net?(r.k?mLabel(r.k)+' · ':'')+'Net '+inr(r.net):'Net salary not found — enter it manually')}
+async function runSlip(i){
+  const f=$('slipF'+i).files[0];if(!f)return;const msg=$('slipMsg');$('slipS'+i).textContent='Reading…';
+  try{const lines=await readDoc(f,$('slipPw').value,msg);
+    if(lines.join('').replace(/\s/g,'').length<30)slipSlots[i]={file:f.name,err:'No text found — try a clearer photo or the PDF'};
+    else{const r=parseSlip(lines);r.file=f.name;slipSlots[i]=r}}
+  catch(e){slipSlots[i]={file:f.name,err:e&&e.name==='PasswordException'?'Password needed — enter it below':'Could not read this file'}}
+  slipCombine()}
+function slipCombine(){
+  slips=slipSlots.filter(x=>x&&!x.err);const nets=slips.map(x=>x.net).filter(Boolean),msg=$('slipMsg');
   if(nets.length){$('sal').value=Math.round(nets.reduce((a,b)=>a+b,0)/nets.length);$('sal').dispatchEvent(new Event('input'))}
-  msg.textContent=(nets.length?`${slips.length} slip(s) read · average net salary ${inr(nets.reduce((a,b)=>a+b,0)/nets.length)} filled.`:'Net salary not detected — enter it manually.')+(bad.length?' Could not read: '+bad.join(', ')+'.':'');
-  renderSlips();
-}
-$('slipF').onchange=runSlips;$('slipPw').addEventListener('change',()=>{if($('slipF').files.length)runSlips()});
+  const ks=slips.map(x=>x.k).filter(Boolean),dup=ks.length!==new Set(ks).size;
+  msg.textContent=nets.length?`${nets.length} of 3 slips read · average net salary ${inr(nets.reduce((a,b)=>a+b,0)/nets.length)} filled.`+(dup?' Two slips are for the same month — check them.':'')+(nets.length<3?' Add all 3 months for the best result.':''):(slipSlots.some(Boolean)?'Net salary not detected — enter it manually.':'');
+  [0,1,2].forEach(slipStatus);renderSlips();try{if(window._cfReady)cfAuto()}catch(e){}}
+[0,1,2].forEach(i=>{$('slipF'+i).onchange=()=>runSlip(i)});
+$('slipPw').addEventListener('change',()=>{[0,1,2].forEach(i=>{if($('slipF'+i).files.length)runSlip(i)})});
 /* co-applicant documents */
 var coDocs={slips:[],itr:[],st:null};
 async function coRead(f,msg){return await readDoc(f,$('coPw').value,msg)}
@@ -1086,7 +1092,7 @@ function cfApply(d){
   [0,1,2].forEach(i=>{itrSlots[i]=(d.itr||[])[i]||null;$('itrF'+i).value='';slotStatus(i)});applyItr();
   gstRows=d.gst||[];gstGap=d.gstGap||'';renderGstOut();$('gstF').value='';$('gstMsg').textContent=gstRows.length?gstRows.length+' months of GSTR-3B (saved).':'Choose GSTR-3B for the last 12 months. Turnover adds up automatically.';
   coDocs=d.coDocs||{slips:[],itr:[],st:null};['coSlipF','coItrF','coStF'].forEach(id=>$(id).value='');$('coSlipMsg').textContent=coDocs.slips.length?coDocs.slips.length+' slip (saved)':'';$('coItrMsg').textContent=coDocs.itr.length?coDocs.itr.length+' ITR (saved)':'';$('coStMsg').textContent=coDocs.st?'Inward bounces: '+coDocs.st.inb+' (saved)':'';
-  slips=d.slips||[];$('slipF').value='';$('slipMsg').textContent=slips.length?slips.length+' salary slip (saved).':'';renderSlips();
+  slips=d.slips||[];slipSlots=[0,1,2].map(i=>slips[i]||null);[0,1,2].forEach(i=>{$('slipF'+i).value='';slipStatus(i)});$('slipMsg').textContent=slips.length?slips.length+' salary slip(s) (saved).':'';renderSlips();
   allRes=null;docDirty=false;clearTimeout(autoT);if(typeof renderAll==='function')renderAll();sLines=d.sl||[];abbRes=d.abb||null;emiRes=null;odSum=[];try{buildEmi()}catch(e){emiRes=null}if(!sLines.length&&$('emiBox'))$('emiBox').innerHTML='';stm=[null,null,null,null,null];stShown=1;if(sLines.length||abbRes){const ac=(d.sta||[]).filter(Boolean);stm[0]={name:'Saved: '+((d.stn||[]).filter(Boolean).map(x=>String(x).replace(/^(Saved: )+/,'')).join(', ')||'statement'),sl:sLines,abb:abbRes,info:'earlier result',bank:ac.map(x=>x.bank).filter(Boolean).join(' + '),acno:ac.map(x=>x.acno).filter(Boolean).join(' + ')}};stRender();$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
   $('cibF').value='';$('cibMsg').textContent='Uploading replaces the loan list below.';
   fields.forEach(i=>{if(d.f&&d.f[i.id]!=null)i.value=d.f[i.id]});store.set('ac_inputs',Object.fromEntries(fields.map(i=>[i.id,i.value])));
