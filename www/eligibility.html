@@ -883,7 +883,23 @@ const itrSlots=[null,null,null];
 const IK=['np','dep','intr','rem'];
 const AYS=(()=>{const d=new Date(),y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return [0,1,2].map(i=>(y-i)+'-'+String((y-i+1)%100).padStart(2,'0'))})();
 const SLOTN=['Year 1 · latest','Year 2 · previous','Year 3 · before that'];
-$('itrSlots').innerHTML=AYS.map((ay,i)=>`<div class="slot" id="slot${i}"><div class="hd"><b>${SLOTN[i]} (AY ${ay})</b><button type="button" class="ghost x" data-clr="${i}" hidden>Remove</button></div><input type="file" id="itrF${i}" accept=".pdf,.txt" aria-label="ITR AY ${ay}"><div class="st" id="itrS${i}">${i===2?'Optional':'Choose ITR / computation / P&amp;L PDF'}</div></div>`).join('');
+const ITR_DOCS=[['ack','ITR Acknowledgement (ITR-V)'],['comp','Computation of income'],['pl','Profit & Loss account'],['bs','Balance Sheet'],['audit','Audit report (3CA / 3CB / 3CD)']];
+const ITR_PRI={np:['pl','comp','audit','ack','legacy'],dep:['pl','audit','comp','ack','legacy'],intr:['pl','audit','comp','ack','legacy'],rem:['pl','comp','audit','ack','legacy']};
+const ITR_EXTRA=[
+  ['turn','Turnover / sales',/revenue\s*from\s*operations|total\s*turnover|turnover|gross\s*receipts|total\s*sales|sales\s*(account|a\/c)?\b/i,/gst|tax\s*audit\s*limit|threshold/i,['pl','audit','ack','comp']],
+  ['gti','Gross total income',/gross\s*total\s*income/i,/^$/,['ack','comp']],
+  ['tax','Tax paid / payable',/total\s*tax(es)?\s*(paid|payable)|tax\s*payable|net\s*tax\s*liability|taxes\s*paid/i,/refund|interest/i,['ack','comp']],
+  ['nw','Capital / net worth',/proprietor'?s?\s*capital|capital\s*account|partners'?\s*capital|net\s*worth|shareholders'?\s*funds|total\s*capital/i,/working\s*capital|capital\s*gain/i,['bs','audit']],
+  ['brw','Loans / borrowings',/secured\s*loans?|unsecured\s*loans?|long\s*term\s*borrowings|short\s*term\s*borrowings|borrowings|loans?\s*from\s*bank/i,/loans?\s*and\s*advances\s*\(asset|given/i,['bs','audit']]];
+function parseExtra(lines){const out={};for(let i=0;i<lines.length;i++){const l=lines[i];for(const [k,name,rx,bad] of ITR_EXTRA){if(out[k]||!rx.test(l)||bad.test(l))continue;let v=amtIn(l);if(v==null&&lines[i+1])v=amtIn(lines[i+1]);if(v!=null&&v>0)out[k]={name,v,src:l}}}return out}
+function mergeYear(y){if(!y)return y;const d=y.docs||{};if(!Object.keys(d).length)return y;
+  y.found={};for(const k of IK){for(const dk of ITR_PRI[k]){const f=d[dk]&&d[dk].found[k];if(f&&!/Total income/.test(f.name)){y.found[k]=Object.assign({},f,{doc:dk});break}}
+    if(!y.found[k]&&k==='np'){for(const dk of ITR_PRI.np){const f=d[dk]&&d[dk].found.np;if(f){y.found.np=Object.assign({},f,{doc:dk});break}}}}
+  y.extra={};for(const [k,,,,pri] of ITR_EXTRA){for(const dk of pri){const f=d[dk]&&d[dk].extra&&d[dk].extra[k];if(f){y.extra[k]=Object.assign({},f,{doc:dk});break}}}
+  y.ay=Object.values(d).map(x=>x&&x.ay).find(Boolean)||'';y.file=Object.values(d).filter(Boolean).map(x=>x.file).join(', ');return y}
+$('itrSlots').innerHTML=AYS.map((ay,i)=>`<div class="slot" id="slot${i}"><div class="hd"><b>${SLOTN[i]} (AY ${ay})</b><button type="button" class="ghost x" data-clr="${i}" hidden>Remove all</button></div>`
+  +ITR_DOCS.map(([k,n])=>`<div style="margin:8px 0;padding-top:8px;border-top:1px solid var(--line,#e5e5e5)"><label for="itrF${i}_${k}" style="font-size:14px">${n}</label><input type="file" id="itrF${i}_${k}" data-yi="${i}" data-dk="${k}" accept=".pdf,.txt" aria-label="${n} AY ${ay}"><div class="st" id="itrS${i}_${k}"></div></div>`).join('')
+  +`<div class="st" id="itrS${i}">${i===2?'Optional':'Upload any of these documents for this year'}</div></div>`).join('');
 function applyItr(){
   const ys=[2,1,0].map(i=>itrSlots[i]).filter(y=>y&&Object.keys(y.found).length);
   if(!ys.length){$('itrFound').innerHTML='';if(!manSrc.itr){IK.forEach(k=>$(k).value='');calc()}return}
@@ -904,27 +920,32 @@ function applyItr(){
   let warn='';
   if(ys.length>1){const a=cash(ys[ys.length-2]),c=cash(latest);if(a>0&&(c-a)/a<=-0.2)warn=`<div class="note" style="color:var(--bad)">Latest year income ${Math.abs((c-a)/a*100).toFixed(0)}% — lenders take the lower figure. Choose "Lower of latest and 2-year average".</div>`}
   const fallback=ys.some(y=>y.found.np&&/Total income/.test(y.found.np.name))?'<div class="note">Net profit was not found for some year; Gross Total Income was used there.</div>':'';
-  $('itrFound').innerHTML=`<h3 style="font-size:16px;margin:14px 0 6px">Year-wise comparison</h3><div class="scroll"><table><thead><tr><th></th>${cols}<th style="text-align:right">Used</th></tr></thead><tbody>${IK.map(tr).join('')}${tot}${gr}</tbody></table></div>${warn}${fallback}`;
+  $('itrFound').innerHTML=`<h3 style="font-size:16px;margin:14px 0 6px">Year-wise comparison</h3><div class="scroll"><table><thead><tr><th></th>${cols}<th style="text-align:right">Used</th></tr></thead><tbody>${IK.map(tr).join('')}${tot}${gr}${ITR_EXTRA.filter(([k])=>ys.some(y=>y.extra&&y.extra[k])).map(([k,n])=>`<tr><td class="note">${n}</td>${ys.map(y=>`<td class="n note">${y.extra&&y.extra[k]?esc(inr(y.extra[k].v)):'—'}</td>`).join('')}<td class="note">info</td></tr>`).join('')}</tbody></table></div>${warn}${fallback}`;
 }
-function slotStatus(i){const r=itrSlots[i],st=$('itrS'+i),box=$('slot'+i);box.classList.remove('done');
-  if(!r){st.textContent=i===2?'Optional':'Choose ITR / computation / P&L PDF';document.querySelector(`[data-clr="${i}"]`).hidden=true;return}
-  const ks=Object.keys(r.found),mism=r.ay&&r.ay!==AYS[i]?` · Note: this file is for AY ${r.ay} `:'';
-  st.innerHTML=ks.length?`<span class="up">✓</span> ${esc(r.file||'')}${r.ay?' · AY '+esc(r.ay):''}${esc(mism)}<br>`+IK.filter(k=>r.found[k]).map(k=>`${esc(r.found[k].name)}: <b>${esc(inr(r.found[k].v))}</b>`).join(' · '):'No figures found. Enter them manually.';
-  if(ks.length)box.classList.add('done');document.querySelector(`[data-clr="${i}"]`).hidden=false}
-async function runSlot(i){
-  const f=$('itrF'+i).files[0],st=$('itrS'+i),box=$('slot'+i);if(!f)return;
-  box.classList.remove('done');st.textContent='Reading…';
+function docStatus(i,k){const el=$('itrS'+i+'_'+k);if(!el)return;const y=itrSlots[i],r=y&&y.docs&&y.docs[k];
+  if(!r){el.textContent='';return}if(r.err){el.textContent=r.err;return}
+  const parts=IK.filter(x=>r.found[x]).map(x=>`${esc(r.found[x].name)}: <b>${esc(inr(r.found[x].v))}</b>`).concat(Object.values(r.extra||{}).map(x=>`${esc(x.name)}: <b>${esc(inr(x.v))}</b>`));
+  el.innerHTML=`<span class="up">✓</span> ${esc(r.file)}${r.ay?' · AY '+esc(r.ay):''}${r.ay&&r.ay!==AYS[i]?' · Note: this file is for AY '+esc(r.ay):''}<br>`+(parts.length?parts.join(' · '):'No figures found in this document.')}
+function slotStatus(i){const r=itrSlots[i],st=$('itrS'+i),box=$('slot'+i);box.classList.remove('done');ITR_DOCS.forEach(([k])=>docStatus(i,k));
+  const clr=document.querySelector(`[data-clr="${i}"]`);
+  if(!r){st.textContent=i===2?'Optional':'Upload any of these documents for this year';clr.hidden=true;return}
+  const ks=Object.keys(r.found||{});
+  st.innerHTML=ks.length?`<b>Used for AY ${esc(r.ay||AYS[i])}:</b> `+IK.filter(k=>r.found[k]).map(k=>`${esc(r.found[k].name)} <b>${esc(inr(r.found[k].v))}</b>${r.found[k].doc&&r.found[k].doc!=='legacy'?' <span class="note">('+esc((ITR_DOCS.find(d=>d[0]===r.found[k].doc)||['',''])[1].split(' (')[0])+')</span>':''}`).join(' · ')+(r.docs?'':' · '+esc(r.file||'')):'No figures found yet. Add the P&L or computation, or enter them manually.';
+  if(ks.length)box.classList.add('done');clr.hidden=false}
+async function runDoc(i,k){
+  const inp=$('itrF'+i+'_'+k),f=inp&&inp.files[0],st=$('itrS'+i+'_'+k);if(!f)return;st.textContent='Reading…';
+  const y=itrSlots[i]&&itrSlots[i].docs?itrSlots[i]:{docs:{},found:{},slotAy:AYS[i]};itrSlots[i]=y;
   try{let lines;
     if(/\.pdf$/i.test(f.name)){if(!window.pdfjsLib)throw new Error('PDF reader did not load. Check internet and reload.');lines=await readPdf(f,$('itrPw').value,st)}
     else lines=(await f.text()).split(/\r?\n/);
-    if(lines.join('').replace(/\s/g,'').length<100){itrSlots[i]=null;st.textContent='No text found (looks scanned). Use the portal PDF or CA computation.';applyItr();return}
-    const r=parseItr(lines);r.slotAy=AYS[i];r.file=f.name;itrSlots[i]=r;slotStatus(i);
-  }catch(e){itrSlots[i]=null;st.textContent=e&&e.name==='PasswordException'?'Password protected. Enter the password above and choose the file again (ITR-V: PAN in small letters + DOB, e.g. abcde1234f01011990).':'Could not read file: '+(e&&e.message||e)}
-  document.querySelector(`[data-clr="${i}"]`).hidden=false;applyItr();
-}
-[0,1,2].forEach(i=>$('itrF'+i).onchange=()=>runSlot(i));
-$('itrSlots').addEventListener('click',e=>{const i=e.target.dataset.clr;if(i!=null){itrSlots[i]=null;$('itrF'+i).value='';$('itrS'+i).textContent='Choose ITR / computation / P&L PDF';$('slot'+i).classList.remove('done');e.target.hidden=true;applyItr()}});
-$('itrPw').addEventListener('change',()=>[0,1,2].forEach(i=>{if($('itrF'+i).files[0])runSlot(i)}));
+    if(lines.join('').replace(/\s/g,'').length<100)y.docs[k]={file:f.name,err:'No text found (looks scanned). Use the portal PDF or the CA copy.',found:{}};
+    else{const r=parseItr(lines);y.docs[k]={file:f.name,found:r.found,ay:r.ay,extra:parseExtra(lines)}}
+  }catch(e){y.docs[k]={file:f.name,found:{},err:e&&e.name==='PasswordException'?'Password protected. Enter the password above and choose the file again (ITR-V: PAN in small letters + DOB, e.g. abcde1234f01011990).':'Could not read file: '+(e&&e.message||e)}}
+  mergeYear(y);slotStatus(i);applyItr()}
+function itrClear(i){ITR_DOCS.forEach(([k])=>{const el=$('itrF'+i+'_'+k);if(el)el.value=''})}
+$('itrSlots').addEventListener('change',e=>{const t=e.target;if(t.dataset.yi!=null&&t.dataset.dk)runDoc(+t.dataset.yi,t.dataset.dk)});
+$('itrSlots').addEventListener('click',e=>{const i=e.target.dataset.clr;if(i!=null){itrSlots[i]=null;itrClear(i);slotStatus(+i);applyItr()}});
+$('itrPw').addEventListener('change',()=>[0,1,2].forEach(i=>ITR_DOCS.forEach(([k])=>{const el=$('itrF'+i+'_'+k);if(el&&el.files[0])runDoc(i,k)})));
 $('itrBasis').onchange=()=>{try{localStorage.setItem('ac_basis',$('itrBasis').value)}catch(e){}applyItr()};
 try{const sb=localStorage.getItem('ac_basis');if(sb)$('itrBasis').value=sb}catch(e){}
 
@@ -1088,7 +1109,7 @@ $('xlBtn').onclick=()=>saveXlsx(buildReport(),$('eMsg'));
 const KEEP=['foir','dscr','gstp','abbx','turnp','proMin','proMax','roi','ten','ltvp','odUse','odIo'];
 let cfiles=store.get('ac_files',[]),curId=store.get('ac_cur',null),cfTimer=null;
 function snap(){return {name:$('custName').value.trim(),mode,prod,txn,pro:$('proType').value,man:{...manSrc},ptype:$('ptype').value,co:$('coType').value,basis:$('itrBasis').value,
-  ptyp,all:allRes,f:Object.fromEntries(fields.map(i=>[i.id,i.value])),loans,slips,coDocs,itr:itrSlots,gst:gstRows,gstGap,sl:sLines,abb:abbRes,stn:stm.map(x=>x&&x.name),sta:stm.map(x=>x&&{bank:x.bank||'',acno:x.acno||'',ifsc:x.ifsc||'',atype:x.atype||'',odLim:x.odLim||0,odRoi:x.odRoi||0})}}
+  ptyp,all:allRes,f:Object.fromEntries(fields.map(i=>[i.id,i.value])),loans,slips,coDocs,itr:JSON.parse(JSON.stringify(itrSlots)),gst:gstRows,gstGap,sl:sLines,abb:abbRes,stn:stm.map(x=>x&&x.name),sta:stm.map(x=>x&&{bank:x.bank||'',acno:x.acno||'',ifsc:x.ifsc||'',atype:x.atype||'',odLim:x.odLim||0,odRoi:x.odRoi||0})}}
 function cfRender(){const l=[...cfiles].sort((a,b)=>b.t-a.t);
   $('cfList').innerHTML='<option value="">'+(l.length?'— Saved customers ('+l.length+') —':'No saved customers yet')+'</option>'+l.map(c=>`<option value="${c.id}" ${c.id===curId?'selected':''}>${esc(c.name)} · ${esc(c.prodL||'')} · ${esc(new Date(c.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'}))}</option>`).join('');}
 function cfSave(quiet){const d=snap();if(!d.name){if(!quiet){$('cfMsg').textContent='Enter the customer name first.';$('custName').focus()}return}
@@ -1101,7 +1122,7 @@ function cfApply(d){
   $('custName').value=d.name||'';$('proType').value=d.pro||'';manSrc={itr:false,gst:false,bank:false,...(d.man||{})};ptyp=d.ptyp||(d.prod==='od'?'od':'tl');prod=normP(d.prod,d.mode);$('ptyp').value=ptyp;store.set('ac_ptyp',ptyp);txn=d.txn||'fresh';$('txn').value=txn;$('ptype').value=d.ptype||'res';$('coType').value=d.co||'none';$('itrBasis').value=d.basis||'avg2';
   store.set('ac_prod',prod);store.set('ac_txn',txn);store.set('ac_ptype',$('ptype').value);store.set('ac_co',$('coType').value);
   loans=d.loans||[];store.set('ac_loans',loans);renderLoans();
-  [0,1,2].forEach(i=>{itrSlots[i]=(d.itr||[])[i]||null;$('itrF'+i).value='';slotStatus(i)});applyItr();
+  [0,1,2].forEach(i=>{itrSlots[i]=(d.itr||[])[i]||null;itrClear(i);slotStatus(i)});applyItr();
   gstRows=d.gst||[];gstGap=d.gstGap||'';renderGstOut();$('gstF').value='';$('gstMsg').textContent=gstRows.length?gstRows.length+' months of GSTR-3B (saved).':'Choose GSTR-3B for the last 12 months. Turnover adds up automatically.';
   coDocs=d.coDocs||{slips:[],itr:[],st:null};['coSlipF','coItrF','coStF'].forEach(id=>$(id).value='');$('coSlipMsg').textContent=coDocs.slips.length?coDocs.slips.length+' slip (saved)':'';$('coItrMsg').textContent=coDocs.itr.length?coDocs.itr.length+' ITR (saved)':'';$('coStMsg').textContent=coDocs.st?'Inward bounces: '+coDocs.st.inb+' (saved)':'';
   slips=d.slips||[];slipSlots=[0,1,2].map(i=>slips[i]||null);[0,1,2].forEach(i=>{$('slipF'+i).value='';slipStatus(i)});$('slipMsg').textContent=slips.length?slips.length+' salary slip(s) (saved).':'';renderSlips();
