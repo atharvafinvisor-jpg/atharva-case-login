@@ -136,7 +136,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
         <div id="slotSal" style="display:contents"><div class="w itr" id="stmtBlock">
           <h3 style="font-size:18px;margin-bottom:6px" id="stmtTitle">Bank statement</h3>
           <p class="note" style="margin:0 0 6px" id="stmtHint">Net-banking PDF (not a scan), last 6–12 months. The file is read on this device only.</p>
-          <p class="note" style="margin:0 0 10px">Add up to 5 statements: different bank accounts, or different periods of the same account. ABB, credits and bounces are combined.</p>
+          <p class="note" style="margin:0 0 10px">Add as many statements as the case needs: different bank accounts, or different periods of the same account. ABB, credits and bounces are combined.</p>
           <div id="stSlots"></div>
           <button type="button" class="ghost sm" id="stMore" style="margin-top:8px">+ Add another statement</button>
           <p class="note" id="sMsg" aria-live="polite"></p>
@@ -794,7 +794,7 @@ function detectAcct(lines){
   const am=head.match(/(?:A\/?C|ACCOUNT|ACCT)\.?\s*(?:NO|NUMBER|NUM|#)?\.?\s*[:\-]?\s*([X*\d][X*\d\s-]{5,22}\d)/i);
   if(am)acno=am[1].replace(/[\s-]/g,'');
   return {bank,acno,ifsc}}
-const ST_MAX=5;let stm=[null,null,null,null,null],stShown=1;
+const ST_MAX=Infinity;let stm=[],stShown=1; /* no limit on bank statements */
 function stRender(){
   const box=$('stSlots');if(!box)return;
   stShown=Math.max(stShown,1+stm.reduce((m,x,i)=>x?i:m,-1)+(stm.some(Boolean)?0:0));
@@ -1105,7 +1105,7 @@ function cfApply(d){
   gstRows=d.gst||[];gstGap=d.gstGap||'';renderGstOut();$('gstF').value='';$('gstMsg').textContent=gstRows.length?gstRows.length+' months of GSTR-3B (saved).':'Choose GSTR-3B for the last 12 months. Turnover adds up automatically.';
   coDocs=d.coDocs||{slips:[],itr:[],st:null};['coSlipF','coItrF','coStF'].forEach(id=>$(id).value='');$('coSlipMsg').textContent=coDocs.slips.length?coDocs.slips.length+' slip (saved)':'';$('coItrMsg').textContent=coDocs.itr.length?coDocs.itr.length+' ITR (saved)':'';$('coStMsg').textContent=coDocs.st?'Inward bounces: '+coDocs.st.inb+' (saved)':'';
   slips=d.slips||[];slipSlots=[0,1,2].map(i=>slips[i]||null);[0,1,2].forEach(i=>{$('slipF'+i).value='';slipStatus(i)});$('slipMsg').textContent=slips.length?slips.length+' salary slip(s) (saved).':'';renderSlips();
-  allRes=null;docDirty=false;clearTimeout(autoT);if(typeof renderAll==='function')renderAll();sLines=d.sl||[];abbRes=d.abb||null;emiRes=null;odSum=[];try{buildEmi()}catch(e){emiRes=null}if(!sLines.length&&$('emiBox'))$('emiBox').innerHTML='';stm=[null,null,null,null,null];stShown=1;if(sLines.length||abbRes){const ac=(d.sta||[]).filter(Boolean);stm[0]={name:'Saved: '+((d.stn||[]).filter(Boolean).map(x=>String(x).replace(/^(Saved: )+/,'')).join(', ')||'statement'),sl:sLines,abb:abbRes,info:'earlier result',bank:ac.map(x=>x.bank).filter(Boolean).join(' + '),acno:ac.map(x=>x.acno).filter(Boolean).join(' + ')}};stRender();$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
+  allRes=null;docDirty=false;clearTimeout(autoT);if(typeof renderAll==='function')renderAll();sLines=d.sl||[];abbRes=d.abb||null;emiRes=null;odSum=[];try{buildEmi()}catch(e){emiRes=null}if(!sLines.length&&$('emiBox'))$('emiBox').innerHTML='';stm=[];stShown=1;if(sLines.length||abbRes){const ac=(d.sta||[]).filter(Boolean);stm[0]={name:'Saved: '+((d.stn||[]).filter(Boolean).map(x=>String(x).replace(/^(Saved: )+/,'')).join(', ')||'statement'),sl:sLines,abb:abbRes,info:'earlier result',bank:ac.map(x=>x.bank).filter(Boolean).join(' + '),acno:ac.map(x=>x.acno).filter(Boolean).join(' + ')}};stRender();$('sOut').hidden=!(sLines.length||abbRes);if(!$('sOut').hidden){renderS();renderAbb()}$('sMsg').textContent=$('sOut').hidden?'':'Saved statement result.';
   $('cibF').value='';$('cibMsg').textContent='Uploading replaces the loan list below.';
   fields.forEach(i=>{if(d.f&&d.f[i.id]!=null)i.value=d.f[i.id]});store.set('ac_inputs',Object.fromEntries(fields.map(i=>[i.id,i.value])));
   applyVis();setMode(d.mode||'sal');}
