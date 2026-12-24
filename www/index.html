@@ -217,7 +217,9 @@ input[type=range]{width:100%;min-height:28px;padding:0;border:0;accent-color:#13
     </div>
     <div class="row" id="dCardTs" hidden style="display:block;background:#eef4fb;border-color:#d3e0ef">
       <b>Office Telecaller link (Salary + Incentive)</b>
-      <div class="note" style="margin:2px 0 8px">For office telecallers. Fixed salary Rs 10,000/month. Incentive per disbursed file in a month: 1st Rs 1,000 · 2nd Rs 2,000 · 3rd Rs 3,000 · 4th Rs 4,000 · 5th onward Rs 5,000 each. Targets: 1 file in month 1, 2 files in month 2. Office 10 AM – 7 PM, Mon–Sat. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo.</div>
+      <div class="note" style="margin:2px 0 8px">For office telecallers. Fixed salary as you enter below. Incentive per disbursed file in a month: 1st Rs 1,000 · 2nd Rs 2,000 · 3rd Rs 3,000 · 4th Rs 4,000 · 5th onward Rs 5,000 each. Targets: 1 file in month 1, 2 files in month 2. Office 10 AM – 7 PM, Mon–Sat. Documents: PAN, Aadhaar, cancelled cheque / passbook, photo.</div>
+      <div style="max-width:220px;margin-bottom:6px"><label for="tsSal" style="font-size:13px">Fixed salary (Rs per month)</label><input id="tsSal" type="number" inputmode="numeric" min="1000" max="500000" step="500" value="10000"></div>
+      <p class="note" id="tsPrev" style="margin:6px 0"></p>
       <div class="bar" style="margin-top:0"><button class="sm" id="tsLinkCopy">Copy link</button><a class="ghost" id="tsLinkWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px">Share on WhatsApp</a><button class="ghost sm" data-prev="ts" type="button">Preview agreement</button></div>
       <p class="msg" id="tsLinkMsg"></p>
     </div>
