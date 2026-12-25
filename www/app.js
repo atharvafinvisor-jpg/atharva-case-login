@@ -24,6 +24,7 @@ let rawUsers = [], rawMe = null;
 function norm(d, uid) { const x = { uid, ...d }; x.role = CRM_ROLE[d.role] || d.role || 'pending'; x.active = d.active !== false; x.tlUid = d.tl || ''; const t = rawUsers.find(u => u.uid === d.tl); x.tl = t ? (t.name || '') : ''; x.name = d.name || (d.email || '').split('@')[0]; return x }
 function reNorm() { users = rawUsers.map(u => norm(u, u.uid)); if (rawMe) { const isOwner = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((user && user.email || '').toLowerCase()); me = norm(rawMe, user.uid); if (isOwner) { me.role = 'admin'; me.active = true } } }
 let appAcl = [], dsaAcl = [], dsaApps = [], dsaOn = false, dsaQ = '';
+const RESET_URL = 'https://script.google.com/macros/s/AKfycbwuwkkr3-IaYsLK4fSTCqzk3SqcaH-6VCKEQwwDYw-8g2YFGpb8GahYHihRf7MGUd9efQ/exec';
 let F = {}, auth, db, user = null, me = null, cases = [], users = [], unsub = [], stF = '', editId = null, view = 'home';
 
 /* ---------- boot ---------- */
@@ -208,11 +209,27 @@ function userCard(u, pend) {
   return `<div class="row" style="display:block;${u.active === false && !pend ? 'opacity:.6' : ''}" data-u="${esc(u.uid)}">
     <b>${esc(u.name)}</b> <span class="st">${esc(ROLE[u.role] || u.role)}${u.active === false && !pend ? ' · inactive' : ''}</span>
     <div class="note">${esc(u.email)}${u.mobile ? ' · ' + esc(u.mobile) : ''}${u.tl ? ' · TL: ' + esc(u.tl) : ''}${pend ? '' : ' · ' + cs.length + ' cases, ' + dis.length + ' disbursed'}</div>
-    ${isA && u.uid !== me.uid ? `<div class="bar" style="margin-top:8px"><button class="ghost sm" data-a="reset">Send password link</button></div>` : ''}
+    ${isA && u.uid !== me.uid ? `<div class="bar" style="margin-top:8px"><button class="ghost sm" data-a="reset">Send password link</button><button class="ghost sm" data-a="resetwa" style="color:#128c4b;border-color:#9fd8b5">Password link on WhatsApp</button></div>` : ''}
   </div>`;
 }
 $('v-team').addEventListener('click', async e => {
   const a = e.target.dataset.a; if (!a) return; const card = e.target.closest('[data-u]'), uid = card.dataset.u, u = users.find(x => x.uid === uid);
+  if (a === 'resetwa') {
+    const mob = String(u.mobile || '').replace(/\D/g, '').slice(-10), note = $('teamNote');
+    if (mob.length !== 10) { note.textContent = u.name + ': mobile number missing in profile, cannot open WhatsApp.'; return }
+    const w = window.open('about:blank', '_blank'); const b = e.target, t0 = b.textContent; b.textContent = 'Making link…'; b.disabled = true;
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const r = await fetch(RESET_URL, { method: 'POST', body: JSON.stringify({ action: 'resetLink', uid: u.uid, idToken }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.err || 'Could not make the link');
+      const msg = 'Hi ' + (u.name || '').split(' ')[0] + ', Atharva Finvisor app ka password set/reset karne ke liye ye link kholiye (1 ghante tak valid):\n' + j.link + '\n\nNaya password set karke is email se login kijiye: ' + j.email + '\nApp: https://atharvafinvisor-jpg.github.io/atharva-case-login/\n\n- Atharva Finvisor';
+      const wa = 'https://wa.me/91' + mob + '?text=' + encodeURIComponent(msg);
+      if (w) w.location.href = wa; else location.href = wa;
+      note.textContent = u.name + ': WhatsApp opened with the password link (valid 1 hour). Press Send in WhatsApp.';
+    } catch (err) { if (w) w.close(); note.textContent = u.name + ': ' + (err.message || err) }
+    b.textContent = t0; b.disabled = false; return
+  }
   if (a === 'reset') { try { await F.sendPasswordResetEmail(auth, u.email); $('teamNote').textContent = u.email + ': password setup link sent.' } catch (err) { $('teamNote').textContent = authErr(err) } return }
 });
 
