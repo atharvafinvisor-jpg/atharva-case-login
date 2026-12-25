@@ -661,8 +661,9 @@ if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudfl
 const RX_RET=/RETURN|\bRTN\b|RTN[ _\/-]|BOUNCE|INSUFF|INSUF|FUNDS?\s*INSUF|DISHONOU?R|UNPAID|\bREJECT|EXCEEDS ARRANGEMENT|\bRET\b|CHQ RET|ECS RET|NACH RET|ACH RET/i;
 const RX_CHG=/CHG|CHARGE|CHRG|PENAL|\bFEE\b|GST/i;
 const RX_OUT=/O\/W|OUTWARD|\bOW\b|CLG RET.*DEP|DEPOSIT.*RET/i;
-const RX_EMI=/NACH|\bACH(?:DR|D)?\b|ECS|\bEMI\b|\bSI\b|MANDATE|DIRECT\s*DR|SATIN\s*CR|SATINCREDI|SPANDANA|UJJIVAN|ASIRVAD|ARMAN\s*FIN|CREDITACCESS|CREDIT\s*ACCESS|FUSION\s*MICRO|ANNAPURNA|SVATANTRA|BELSTAR|SAMASTA|MIDLAND\s*MICRO|BANDHAN\s*LOAN/i;
+const RX_EMI=/NACH|\bACH(?:DR|D)?\b|ECS|\bEMI\b|\bSI\b(?!\s*\/)|MANDATE|LOAN\s*REPAY(?:MENT)?|LOAN\s*REP\b|\/LOAN\b|LOAN\s*EMI|DIRECT\s*DR|SATIN\s*CR|SATINCREDI|SPANDANA|UJJIVAN|ASIRVAD|ARMAN\s*FIN|CREDITACCESS|CREDIT\s*ACCESS|FUSION\s*MICRO|ANNAPURNA|SVATANTRA|BELSTAR|SAMASTA|MIDLAND\s*MICRO|BANDHAN\s*LOAN/i;
 const RX_NOT=/INCOME\s*TAX\s*RETURN|ITR|REFUND/i;
+const RX_CRLINE=/\bDEP\s*TFR\b|CEMTEX\s*DEP|\bACH\s*CR\b|ACHCR|CSH\s*DEP|UPI\/CR\/|UPI\/REV|REVERSAL|INTEREST\s*CREDIT|ACH\s*CHARGES|CHARGES\s*TO\s*TRANSFER/i; /* credits, reversals and bank charges are never EMIs */
 const RX_DATE=/\b(\d{1,2}[\/\-.](\d{1,2}|[A-Za-z]{3})[\/\-.]\d{2,4}|\d{1,2}\s[A-Za-z]{3}\s\d{2,4})\b/;
 let sLines=[];
 async function readPdf(file,pw,msg){
@@ -693,7 +694,7 @@ function classify(lines){
   lines.forEach(l=>{if(l.length<8||RX_NOT.test(l))return;let t=null;
     const hasTx=RX_DATE.test(l)&&/\d[\d,]*\.\d{1,2}(?!\d)/.test(l);
     if(RX_RET.test(l)){if(!hasTx)return;t=RX_CHG.test(l)?'chg':RX_OUT.test(l)?'out':'in'}
-    else if(RX_EMI.test(l)&&hasTx&&/\bDR\b|DEBIT|\bD\b|-/i.test(l)&&!/^\s*\(?CR\b/i.test((l.replace(RX_DATE,' ').match(/\d[\d,]*\.\d{1,2}(?!\d)\s*(\(?\s*(?:CR|DR)\b\)?)?/i)||['',''])[1]||''))t='emi';
+    else if(RX_EMI.test(l)&&!RX_CRLINE.test(l)&&hasTx&&/\bDR\b|DEBIT|\bD\b|-/i.test(l)&&!/^\s*\(?CR\b/i.test((l.replace(RX_DATE,' ').match(/\d[\d,]*\.\d{1,2}(?!\d)\s*(\(?\s*(?:CR|DR)\b\)?)?/i)||['',''])[1]||''))t='emi';
     if(t)res.push({t,l,d:(l.match(RX_DATE)||[''])[0],on:t!=='emi'||true})});
   return res;
 }
@@ -751,7 +752,7 @@ function salAvg(){const sc=(abbRes&&abbRes.salCr||[]).slice(-3);return sc.length
 /* statement se running loans / EMI clearance */
 const LENDERS=[['SATIN','Satin Creditcare (MFI)'],['SPANDANA','Spandana (MFI)'],['UJJIVAN','Ujjivan'],['ASIRVAD','Asirvad (MFI)'],['CREDITACCESS','CreditAccess Grameen'],['FUSION','Fusion Micro Finance'],['ANNAPURNA','Annapurna Finance'],['SVATANTRA','Svatantra (MFI)'],['BELSTAR','Belstar (MFI)'],['SAMASTA','Samasta (MFI)'],['BAJAJ','Bajaj Finance'],['HDFC','HDFC'],['ICICI','ICICI'],['AXIS','Axis'],['KOTAK','Kotak'],['IDFC','IDFC First'],['TATA CAP','Tata Capital'],['TATACAP','Tata Capital'],['ADITYA','Aditya Birla'],['ABFL','Aditya Birla'],['LTFS','L&T Finance'],['L&T','L&T Finance'],['L AND T','L&T Finance'],['GODREJ','Godrej Capital'],['POONAWALLA','Poonawalla'],['PIRAMAL','Piramal'],['CHOLA','Chola'],['MUTHOOT','Muthoot'],['HOME CREDIT','Home Credit'],['FULLERTON','SMFG India Credit'],['SMFG','SMFG India Credit'],['AU SMALL','AU Bank'],['AUBANK','AU Bank'],['IIFL','IIFL'],['CAPRI','Capri'],['SBI','SBI'],['STATE BANK','SBI'],['PNB','PNB'],['CANARA','Canara'],['LICHF','LIC Housing'],['LIC HOUSING','LIC Housing'],['MAHINDRA','Mahindra Finance'],['HERO FIN','Hero FinCorp'],['HEROFIN','Hero FinCorp'],['TVS','TVS Credit'],['KREDITBEE','KreditBee'],['MONEYVIEW','MoneyView'],['NAVI','Navi'],['INDUSIND','IndusInd'],['YES BANK','Yes Bank'],['AADHAR','Aadhar Housing'],['SHRIRAM','Shriram'],['DMI','DMI Finance'],['CENTRAL BANK','Central Bank']];
 const RX_NOTLOAN=/MUTUAL|\bMF\b|\bSIP\b|\bMUT\b|ICIPRU|\bAMC\b|CAMS|KFIN|BSE STAR|INSURANCE|PREMIUM|LIC OF INDIA|ZERODHA|GROWW|UPSTOX|NPS|PPF|ELECTRIC|BILL|DTH|RECHARGE/i;
-function lendOf(l){const u=l.toUpperCase();{const m=u.match(/DIRECT\s*DR\D{0,3}(\d{6,})/);if(m)return 'Auto-debit to a/c XX'+m[1].slice(-4)}for(const [k,n] of LENDERS)if(u.includes(k))return n;
+function lendOf(l){const u=l.toUpperCase();if(/SBIY\w*\/M\//.test(u)&&/LOAN\s*REP/.test(u))return 'Loan repayment (SBI YONO transfer)';{const m=u.match(/DIRECT\s*DR\D{0,3}(\d{6,})/);if(m)return 'Auto-debit to a/c XX'+m[1].slice(-4)}for(const [k,n] of LENDERS)if(u.includes(k))return n;
   const w=u.replace(RX_DATE,' ').replace(/[\d,.:\/\-]+/g,' ').replace(/\b(NACH|ACH|ECS|DR|CR|SI|MANDATE|DEBIT|EMI|RETURN|RTN|RET|INSUFFICIENT|INSUFF|FUNDS?|BOUNCE|CHG|CHARGES?|TO|BY|THE|LTD|LIMITED|PVT|DD|NA|FT|IMPS|NEFT)\b/g,' ').trim().split(/\s+/).filter(x=>x.length>2).slice(0,2).join(' ');return w?w.charAt(0)+w.slice(1).toLowerCase():'Other'}
 function monOf(d){if(!d)return '';const m=d.match(/(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[\/\-. ,]+(\d{2,4})/);if(!m)return '';let mo=/^\d+$/.test(m[2])?+m[2]-1:MON3[m[2].toLowerCase()];let y=+m[3];if(y<100)y+=2000;if(mo==null||mo<0||mo>11)return '';return y+'-'+String(mo+1).padStart(2,'0')}
 function amtOfLine(l){const a=[...l.replace(RX_DATE,' ').matchAll(/\d[\d,]*\.\d{1,2}(?!\d)/g)].map(x=>parseFloat(x[0].replace(/,/g,'')));return a.length>=2?a[0]:a[0]||0}
@@ -759,7 +760,7 @@ let emiRes=null;
 function buildEmi(){
   const em=sLines.filter(x=>x.t==='emi'&&!RX_NOTLOAN.test(x.l)),bn=sLines.filter(x=>x.t==='in'&&x.on);
   if(!em.length&&!bn.length){emiRes=null;return}
-  const g={};const add=(x,kind)=>{const n=lendOf(x.l),k=monOf(x.d),a=amtOfLine(x.l);if(!k)return;const o=g[n]||(g[n]={name:n,paid:{},bnc:{},amts:[]});if(kind==='p'){o.paid[k]=(o.paid[k]||0)+a;if(a)o.amts.push(a)}else o.bnc[k]=(o.bnc[k]||0)+1};
+  const g={};const add=(x,kind)=>{const n=lendOf(x.l),k=monOf(x.d),a=amtOfLine(x.l);if(!k||(kind==='p'&&a>0&&a<100))return;const o=g[n]||(g[n]={name:n,paid:{},bnc:{},amts:[]});if(kind==='p'){o.paid[k]=(o.paid[k]||0)+a;if(a)o.amts.push(a)}else o.bnc[k]=(o.bnc[k]||0)+1};
   em.forEach(x=>add(x,'p'));bn.forEach(x=>add(x,'b'));
   const allK=new Set([...(abbRes?abbRes.months.map(m=>m.k):[]),...Object.values(g).flatMap(o=>[...Object.keys(o.paid),...Object.keys(o.bnc)])]);
   const months=[...allK].sort().slice(-12);
